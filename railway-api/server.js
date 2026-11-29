@@ -57,7 +57,7 @@ const REMOTE_ASSET_BUNDLE_URLS = new Map([
   ],
   [
     "promzona_regular.unity3d",
-    "https://media.githubusercontent.com/media/aidargersemov-prog/contra-city-api/6587212e079483a2d40f36f063a9fa56b8f61971/railway-api/assetbundles/promzona_regular.unity3d"
+    "https://media.githubusercontent.com/media/aidargersemov-prog/contra-city-api/6db543dbae293a33ae47042dba406fc4977e94ca/railway-api/assetbundles/promzona_regular.unity3d"
   ]
 ]);
 const MIGRATIONS_DIR = path.join(API_DIR, "migrations");
