@@ -1,45 +1,10 @@
 import crypto from 'node:crypto';
+import { DAILY_QUEST_TIERS } from './pve-daily-quest-catalog.js';
+import { WEEKLY_QUEST_FAMILIES } from './pve-weekly-quest-catalog.js';
 
-// This module selects quests only. Gameplay events, progress and payouts are
-// deliberately outside this API until the battle service supplies them.
 const define = (id, title, description, target, reward, metric) => Object.freeze({
   id, title, description, target, reward, metric,
 });
-
-export const DAILY_QUESTS = Object.freeze([
-  define('first_blood', 'Первая кровь', 'Уничтожить 50 противников', 50, 150, 'kills'),
-  define('cleanup', 'Зачистка', 'Уничтожить 150 противников', 150, 300, 'kills'),
-  define('exterminator', 'Истребитель', 'Уничтожить 300 противников', 300, 450, 'kills'),
-  define('first_ten', 'Первая десятка', 'Достигнуть 3-й волны', 3, 540, 'highest_wave'),
-  define('at_the_limit', 'На пределе', 'Достигнуть 6-й волны', 6, 850, 'highest_wave'),
-  define('survivor', 'Выживший', 'Пройти суммарно 15 волн', 15, 1200, 'waves_total'),
-  define('return', 'Возвращение', 'Успешно эвакуироваться 1 раз', 1, 200, 'evacuations'),
-  define('experienced_fighter', 'Опытный боец', 'Успешно эвакуироваться 3 раза', 3, 400, 'evacuations'),
-  define('collector', 'Сборщик', 'Собрать 50 единиц полимеров', 50, 250, 'polymers'),
-  define('supplier', 'Снабженец', 'Собрать 100 единиц ткани', 100, 400, 'fabric'),
-  define('metalworker', 'Металлист', 'Добыть 30 единиц металлолома', 30, 250, 'scrap_metal'),
-  define('recycler', 'Переработчик', 'Переработать 50 единиц сырья', 50, 300, 'recycled_raw'),
-  define('full_backpack', 'Полный рюкзак', 'Эвакуировать 50 ресурсов за одну вылазку', 50, 400, 'evacuated_resources_single'),
-  define('comrades', 'Боевые товарищи', 'Успешно завершить вылазку с союзником', 1, 300, 'allied_runs'),
-  define('no_losses', 'Без потерь', 'Пройти 5 волн без смерти', 5, 350, 'deathless_waves'),
-]);
-
-export const WEEKLY_QUESTS = Object.freeze([
-  define('mass_cleanup', 'Массовая зачистка', 'Уничтожить 10 000 противников', 10000, 2000, 'kills'),
-  define('extermination', 'Истребление', 'Уничтожить 25 500 противников', 25500, 6000, 'kills'),
-  define('promzona_veteran', 'Ветеран Промзоны', 'Достигнуть 20-й волны', 20, 25000, 'highest_wave'),
-  define('last_frontier', 'Последний рубеж', 'Достигнуть 30-й волны', 30, 50000, 'highest_wave'),
-  define('indestructible', 'Несокрушимый', 'Пройти 15 волн без смерти', 15, 15000, 'deathless_waves'),
-  define('survival_marathon', 'Марафон выживания', 'Пройти суммарно 150 волн', 150, 5500, 'waves_total'),
-  define('experienced_survivor', 'Опытный выживший', 'Успешно эвакуироваться 10 раз', 10, 2500, 'evacuations'),
-  define('risk_paid_off', 'Риск оправдан', 'Эвакуироваться после 15-й волны 3 раза', 3, 9500, 'evacuations_after_15'),
-  define('large_delivery', 'Крупная поставка', 'Эвакуировать суммарно 500 ресурсов', 500, 9999, 'evacuated_resources_total'),
-  define('supply', 'Снабжение', 'Собрать 750 единиц сырья', 750, 12000, 'raw_collected'),
-  define('industrialist', 'Промышленник', 'Переработать 300 единиц сырья', 300, 25000, 'recycled_raw'),
-  define('recycling_master', 'Мастер переработки', 'Получить 30 материалов редкого качества', 30, 350000, 'rare_materials'),
-  define('teamwork', 'Командная работа', 'Успешно завершить 5 вылазок с союзниками', 5, 3000, 'allied_runs'),
-  define('salvager', 'Добытчик', 'Собрать 100 единиц электронного лома', 100, 3000, 'electronic_scrap'),
-]);
 
 export const CLAN_QUESTS = Object.freeze([
   define('clan_operation', 'Клановая операция', 'Завершить 10 совместных вылазок', 10, 5000, 'clan_runs'),
@@ -63,7 +28,8 @@ const rank = (scope, owner, period, id) => crypto.createHash('sha256')
   .update(`pve-quest:v1:${scope}:${owner}:${period}:${id}`).digest('hex');
 
 function ordered(pool, scope, owner, period) {
-  return [...pool].sort((a, b) => rank(scope, owner, period, a.id).localeCompare(rank(scope, owner, period, b.id)));
+  return pool.map(quest => ({ quest, rank: rank(scope, owner, period, quest.id) }))
+    .sort((a, b) => a.rank.localeCompare(b.rank)).map(entry => entry.quest);
 }
 
 export function questWindows(now = new Date()) {
@@ -76,23 +42,39 @@ export function questWindows(now = new Date()) {
   };
 }
 
+export function selectTieredDailyQuests(playerId, now = new Date()) {
+  const { daily } = questWindows(now);
+  const player = String(playerId);
+  const legendaryRoll = Number.parseInt(rank('daily-legendary', player, daily.key, 'slot').slice(0, 8), 16);
+  const lastTier = legendaryRoll < 0x100000000 * 0.15 ? 4 : 3;
+  const entries = [0, 1, 2, lastTier].flatMap(tier => {
+    const split = ordered(DAILY_QUEST_TIERS[tier], `daily-tier-${tier}-partition`, player, 'all');
+    const half = Math.ceil(split.length / 2);
+    const pool = daily.day % 2 ? split.slice(0, half) : split.slice(half);
+    return ordered(pool, `daily-tier-${tier}`, player, daily.key).slice(0, tier === 0 ? 2 : 1);
+  });
+  return { cycleKey: daily.key, resetAt: daily.resetAt, entries };
+}
+
+export function selectTieredWeeklyQuests(playerId, now = new Date()) {
+  const { weekly } = questWindows(now);
+  const player = String(playerId);
+  const roll = Number.parseInt(rank('weekly-all-tier-3', player, weekly.key, 'slot').slice(0, 8), 16);
+  const allTierThree = roll < 0x100000000 * 0.01;
+  const choices = ordered(WEEKLY_QUEST_FAMILIES, 'weekly-tiers', player, weekly.key);
+  const entries = choices.slice(0, 3).map((family, index) => family.variants[allTierThree ? 2 : index]);
+  return { cycleKey: weekly.key, resetAt: weekly.resetAt, entries };
+}
+
 export function questRotation(playerId, clanId = 0, now = new Date()) {
   const windows = questWindows(now);
-  const player = String(playerId);
-  // Stable, disjoint halves make back-to-back daily repeats impossible even
-  // when the player does not log in on the previous day.
-  const split = ordered(DAILY_QUESTS, 'daily-partition', player, 'all');
-  const half = Math.ceil(split.length / 2);
-  const dailyPool = windows.daily.day % 2 ? split.slice(0, half) : split.slice(half);
-  const daily = ordered(dailyPool, 'daily', player, windows.daily.key).slice(0, 3);
-  const weekly = ordered(WEEKLY_QUESTS, 'weekly', player, windows.weekly.key).slice(0, 3);
   const clan = Number(clanId) > 0
     ? ordered(CLAN_QUESTS, 'clan', String(clanId), windows.weekly.key).slice(0, 1) : [];
   return {
     serverNow: now.toISOString(),
-    progressEnabled: false,
-    daily: { cycleKey: windows.daily.key, resetAt: windows.daily.resetAt, entries: daily },
-    weekly: { cycleKey: windows.weekly.key, resetAt: windows.weekly.resetAt, entries: weekly },
+    progressEnabled: true,
+    daily: selectTieredDailyQuests(playerId, now),
+    weekly: selectTieredWeeklyQuests(playerId, now),
     clan: { cycleKey: windows.weekly.key, resetAt: windows.weekly.resetAt, entries: clan },
   };
 }

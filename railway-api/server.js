@@ -10,7 +10,7 @@ import { touchPlayerActivity, writeAuditEvent } from "./admin-logs/audit-store.j
 import { CLAN_ENHANCER_PRICES, PLAYER_ENHANCER_PRICES, TAUNT_PRICES } from "./shop-prices.js";
 import { createClanWars, WAR_MAPS } from "./clan-wars.js";
 import { buildQuestSet, questPresentation, advanceQuest } from "./clan-contract-quests.js";
-import { questRotation } from "./pve-quest-rotation.js";
+import { readQuestState, storeQuestFacts } from "./pve-daily-quest-progress.js";
 import {
   executeBattleStaffAction,
   legacyPermissionPayload,
@@ -13640,7 +13640,8 @@ async function routeAjax(url, resolvedAccount = null, requestOrigin = null) {
   if (page === "pve_quests") {
     if (act !== "state") return { result: false, error: "unknown_pve_quest_action" };
     const clan = playerClanRecord(account.id);
-    return ok({ quests: questRotation(account.id, clan?.id || 0) });
+    if (!pgPool) return { result: false, error: "pve_quest_state_unavailable" };
+    return ok({ quests: await readQuestState(pgPool, account.id, clan?.id || 0) });
   }
 
   if (page === "auth" && act === "g") {
@@ -15548,6 +15549,23 @@ async function handleHttpRequest(req, res) {
       sendJson(res, { ok: false, error: "developer_effects_unavailable" }, serviceErrorStatus(error));
     }
     return;
+  }
+
+  if (url.pathname === "/battle/pve-daily-quests") {
+    if (req.method !== "POST") return sendJson(res, { ok: false }, 405);
+    if (!hasValidBattleServiceToken(req)) return sendJson(res, { ok: false }, 403);
+    try {
+      const batch = await readJsonBody(req, 32 * 1024);
+      await pgSaveChain.catch(() => {});
+      const result = await storeQuestFacts(pgPool, batch);
+      if (result.reward && store.accounts[String(batch.playerId)]) {
+        await refreshAccountFromPostgres(store.accounts[String(batch.playerId)]);
+      }
+      return sendJson(res, { ok: true });
+    } catch (error) {
+      console.error("[pve-daily-quests]", error.message);
+      return sendJson(res, { ok: false }, error.status === 422 ? 422 : 503);
+    }
   }
 
   if(url.pathname==="/battle/regular-profile"){
