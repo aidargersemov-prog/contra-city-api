@@ -27,7 +27,7 @@ import {
 } from "./case-loot.js";
 
 const PORT = Number(process.env.PORT || 3000);
-const API_BUILD_ID = "railway-api-2026-11-25-shop-set-order-v200";
+const API_BUILD_ID = "railway-api-2026-11-30-weapon-stat-kill-filter-v210";
 const WORKSHOP_ENABLED = false;
 const ENHANCERS_ENABLED = false;
 const CREATE_CODE = process.env.CREATE_CODE || "";
@@ -831,7 +831,7 @@ const weaponTextIdBySname = new Map([
 // Confirmed base loadouts: magazine / spare rounds, before training or workshop.
 // ammo_tot is the Photon/client total, including the magazine.
 const baseWeaponAmmoBySname = new Map([
-  ["hg_makarov",8,16],
+  ["hg_makarov",8,8],
   ["hg_tt",10,10],
   ["hg_walther_r",8,16],
   ["hg_waltherp99",10,10],
@@ -842,7 +842,7 @@ const baseWeaponAmmoBySname = new Map([
   ["hg_desertb01",7,7],
   ["hg_taurus",6,6],
   ["hg_usp",16,16],
-  ["mg_ak47",18,54],
+  ["mg_ak47",18,36],
   ["mg_m16",20,40],
   ["mg_ak103",18,36],
   ["mg_m4",15,30],
@@ -864,7 +864,7 @@ const baseWeaponAmmoBySname = new Map([
   ["mg_assaultrifle03",42,84],
   ["mg_assaultrifle02",28,56],
   ["mg_ump45vkks_o",35,70],
-  ["gg_m134",100,220],
+  ["gg_m134",100,200],
   ["gg_n2",150,300],
   ["gg_m249",75,150],
   ["sng_snowgun",50,100],
@@ -888,7 +888,7 @@ const baseWeaponAmmoBySname = new Map([
   ["bl_stickyb02",4,2],
   ["bl_sticky",4,2],
   ["rl_rpg7b02",1,3],
-  ["sr_svd",3,4],
+  ["sr_svd",3,3],
   ["sr_steyr",1,3],
   ["sr_steyrb01",1,3],
   ["sr_hk417_d",7,6],
@@ -1029,8 +1029,8 @@ function effectiveWeaponStars(sname) {
   return { stRa: 0, stDi: 0, stDa: 0, ...confirmedWeaponStars(sname) };
 }
 
-// User damage table, 2026-09-29. Near body values are authoritative; ranged
-// columns are recalculated with the subsequently confirmed 0.65/1.35 rules.
+// User damage table, 2026-09-29. Ranged weapons derive far from near unless overridden.
+// Sniper rifles keep their established far values and use 40% of far up close.
 // Keep this block identical in battle-server and railway-api (separate deploys).
 const WEAPON_DAMAGE_BALANCE = Object.freeze({
   ohca_basebalbat: { name: "Бита", near: 15, kind: "melee" },
@@ -1041,17 +1041,17 @@ const WEAPON_DAMAGE_BALANCE = Object.freeze({
   ohca_candy2: { name: "Новогодняя Карамель", near: 20, kind: "melee", effect: 1 },
   ohca_candy: { name: "Огненная Карамель", near: 20, kind: "melee", effect: 5 },
   ohca_icicle_w: { name: "Ледовик", near: 15, kind: "melee", effect: 5 },
-  hg_makarov: { name: "Партизан / ГОСТ Партизан", near: 10, kind: "ranged" },
-  hg_tt: { name: "Комиссар", near: 10, kind: "ranged" },
-  hg_walther_r: { name: "Начальник", near: 12, kind: "ranged" },
-  hg_waltherp99: { name: "СверхДембель", near: 22, kind: "ranged" },
-  hg_sigsauerp226_b: { name: "Дружинник", near: 19, kind: "ranged", effect: 2 },
-  hg_glock_s: { name: "Политрук", near: 10, kind: "ranged" },
-  hg_glockb01_s: { name: "Спекулянт", near: 11, kind: "ranged", effect: 2 },
-  hg_desert: { name: "Сокол", near: 42, far: 30, kind: "ranged" },
-  hg_desertb01: { name: "Пустынный Орел", near: 48, far: 35, kind: "ranged" },
-  hg_usp: { name: "Скиф", near: 13, kind: "ranged", effect: 3 },
-  hg_taurus: { name: "Палач", near: 42, kind: "ranged" },
+  hg_makarov: { name: "Партизан / ГОСТ Партизан", near: 20, kind: "ranged" },
+  hg_tt: { name: "Комиссар", near: 22, kind: "ranged" },
+  hg_walther_r: { name: "Начальник", near: 25, kind: "ranged" },
+  hg_waltherp99: { name: "СверхДембель", near: 24, kind: "ranged" },
+  hg_sigsauerp226_b: { name: "Дружинник", near: 23, kind: "ranged", effect: 2 },
+  hg_glock_s: { name: "Политрук", near: 13, kind: "ranged" },
+  hg_glockb01_s: { name: "Спекулянт", near: 16, kind: "ranged", effect: 2 },
+  hg_desert: { name: "Сокол", near: 44, far: 32, kind: "ranged" },
+  hg_desertb01: { name: "Пустынный Орел", near: 52, far: 39, kind: "ranged" },
+  hg_usp: { name: "Скиф", near: 35, kind: "ranged", effect: 3 },
+  hg_taurus: { name: "Палач", near: 58, kind: "ranged" },
   mg_ak47: { name: "Комрад 47 / ГОСТ Комрад 47", near: 9, kind: "ranged" },
   mg_m16: { name: "ММ 16", near: 10, kind: "ranged" },
   mg_ak103: { name: "Кладенец", near: 11, kind: "ranged" },
@@ -1074,14 +1074,14 @@ const WEAPON_DAMAGE_BALANCE = Object.freeze({
   mg_assaultrifle03: { name: "Барс", near: 14, kind: "ranged" },
   mg_assaultrifle02: { name: "Адвокат", near: 18, kind: "ranged" },
   mg_ump45vkks_o: { name: "Вождь", near: 19, kind: "ranged" },
-  gg_m134: { name: "Стаханов / ГОСТ Стаханов", near: 12, kind: "ranged" },
-  gg_n2: { name: "Берия", near: 13, kind: "ranged" },
-  gg_m249: { name: "Дон", near: 15, kind: "ranged" },
-  gg_m134b02: { name: "Максимыч", near: 16, kind: "ranged" },
-  gg_m134b03: { name: "Рой", near: 17, kind: "ranged" },
-  gg_fnmag: { name: "Бастион", near: 17, kind: "ranged" },
-  fl_n1: { name: "Примус", near: 10, kind: "ranged", effect: 1 },
-  sng_snowgun: { name: "Вьюга", near: 10, kind: "ranged", effect: 5 },
+  gg_m134: { name: "Стаханов / ГОСТ Стаханов", near: 24, kind: "ranged" },
+  gg_n2: { name: "Берия", near: 27, kind: "ranged" },
+  gg_m249: { name: "Дон", near: 23, kind: "ranged" },
+  gg_m134b02: { name: "Максимыч", near: 31, kind: "ranged" },
+  gg_m134b03: { name: "Рой", near: 35, kind: "ranged" },
+  gg_fnmag: { name: "Бастион", near: 33, kind: "ranged" },
+  fl_n1: { name: "Примус", near: 20, kind: "ranged", effect: 1 },
+  sng_snowgun: { name: "Вьюга", near: 20, kind: "ranged", effect: 5 },
   // Both existing catalog entries are named Вьюга; preserve their identities.
   gg_m134b01: { name: "Вьюга", near: 10, kind: "ranged", effect: 5 },
   sg_winchester1887: { name: "ВыньЧестер / ГОСТ ВыньЧестер", near: 8, kind: "ranged" },
@@ -1090,36 +1090,35 @@ const WEAPON_DAMAGE_BALANCE = Object.freeze({
   sg_remington: { name: "Советник", near: 10, kind: "ranged", effect: 2 },
   sg_spas: { name: "Кабан", near: 65, far: 53, kind: "ranged" },
   // Launcher critical floors are explicit table values, including 20/22 and 22/24.
-  rl_rpg26: { name: "Аврора / ГОСТ Аврора", near: 35, critical: 42, kind: "launcher" },
-  rl_rpg7: { name: "Мини Катюша", near: 42, critical: 50, kind: "launcher" },
-  rl_m202a1: { name: "Мэлс", near: 20, critical: 22, kind: "launcher" },
+  rl_rpg26: { name: "Аврора / ГОСТ Аврора", near: 45, critical: 52, kind: "launcher" },
+  rl_rpg7: { name: "Мини Катюша", near: 50, critical: 58, kind: "launcher" },
+  rl_m202a1: { name: "Мэлс", near: 30, critical: 32, kind: "launcher" },
   rl_rpg7b02: { name: "Троллебузина", near: 70, critical: 84, kind: "launcher", effect: 2 },
-  gl_milkor: { name: "Гранатин", near: 35, critical: 42, kind: "launcher", slowMs: 4000 },
-  gl_milkor_a: { name: "Гадюка", near: 45, critical: 54, kind: "launcher", effect: 3 },
-  gl_ex41: { name: "Страж", near: 45, critical: 54, kind: "launcher", effect: 1 },
-  gl_grenadelauncher03: { name: "Ворчун", near: 47, critical: 56, kind: "launcher", effect: 1 },
-  gl_snowlauncher: { name: "Павлик М", near: 45, critical: 54, kind: "launcher", effect: 5 },
+  gl_milkor: { name: "Гранатин", near: 38, critical: 45, kind: "launcher", slowMs: 4000 },
+  gl_milkor_a: { name: "Гадюка", near: 49, critical: 58, kind: "launcher", effect: 3 },
+  gl_ex41: { name: "Страж", near: 50, critical: 59, kind: "launcher", effect: 1 },
+  gl_grenadelauncher03: { name: "Ворчун", near: 53, critical: 62, kind: "launcher", effect: 1 },
+  gl_snowlauncher: { name: "Павлик М", near: 48, critical: 57, kind: "launcher", effect: 5 },
   bl_stickyb02: { name: "Репей", near: 20, critical: 22, kind: "launcher" },
   bl_sticky: { name: "Йож", near: 22, critical: 24, kind: "launcher" },
-  sr_svd: { name: "Компостер / ГОСТ Компостер", near: 23, kind: "sniper" },
-  sr_steyr: { name: "Серп", near: 64, kind: "sniper" },
-  sr_steyrb01: { name: "Сторож", near: 64, kind: "sniper" },
-  sr_hk417_d: { name: "Дальнобойщик", near: 40, kind: "sniper" },
-  sr_arctic: { name: "Писец", near: 87, kind: "sniper" },
-  sr_arcticb01: { name: "Крик", near: 89, kind: "sniper" },
-  sr_m110_b: { name: "Клык", near: 35, kind: "sniper", effect: 2 },
-  sr_wildcat1: { name: "Росомаха", near: 110, kind: "sniper" },
-  sr_wildcat2: { name: "Шершень", near: 108, kind: "sniper", effect: 3 },
-  sr_vintorez: { name: "Вымпел", near: 115, kind: "sniper" },
-  sr_sniperrifle03: { name: "Анаконда", near: 125, kind: "sniper" },
+  sr_svd: { name: "Компостер / ГОСТ Компостер", far: 40, kind: "sniper" },
+  sr_steyr: { name: "Серп", far: 76, kind: "sniper" },
+  sr_steyrb01: { name: "Сторож", far: 80, kind: "sniper" },
+  sr_hk417_d: { name: "Дальнобойщик", far: 54, kind: "sniper" },
+  sr_arctic: { name: "Писец", far: 117, kind: "sniper" },
+  sr_arcticb01: { name: "Крик", far: 120, kind: "sniper" },
+  sr_m110_b: { name: "Клык", far: 47, kind: "sniper", effect: 2 },
+  sr_wildcat1: { name: "Росомаха", far: 149, kind: "sniper" },
+  sr_wildcat2: { name: "Шершень", far: 146, kind: "sniper", effect: 3 },
+  sr_vintorez: { name: "Вымпел", far: 155, kind: "sniper" },
+  sr_sniperrifle03: { name: "Анаконда", far: 169, kind: "sniper" },
 });
 
 function tableWeaponDamageStats(systemName) {
   const definition = WEAPON_DAMAGE_BALANCE[String(systemName || "").toLowerCase()];
   if (!definition) return {};
-  const near = definition.near;
-  const far = definition.far ?? (definition.kind === "sniper" ? Math.round(near * 135 / 100)
-    : definition.kind === "ranged" ? Math.round(near * 65 / 100) : near);
+  const far = definition.far ?? (definition.kind === "ranged" ? Math.round(definition.near * 65 / 100) : definition.near);
+  const near = definition.kind === "sniper" ? Math.round(far * 40 / 100) : definition.near;
   return { smindam: near, smaxdam: near + 4, mmindam: far, mmaxdam: far + 4, lmindam: far, lmaxdam: far + 4 };
 }
 // End user damage table.
@@ -1634,8 +1633,9 @@ const correctedWeaponRapidityKeys = new Set(["ohca_basebalbat","sr_vintorez","hg
 // gatling model. Keep its canonical ID for already owned items, but do not
 // offer this mismatched duplicate in the shop.
 const hiddenShopWeaponIds = new Set([10, 47]); // ГОСТ Бита, GG_M134B01
+const PERMANENT_WEAPON_SHOP_PRICE = 500;
 const canonicalShopWeaponCatalog = [...rebuiltShopWeaponCatalog, ...additionalShopWeaponCatalog]
-  .map((item) => withCanonicalShopWeaponStats({ ...item, price: 500, nlvl: 1 }));
+  .map((item) => withCanonicalShopWeaponStats({ ...item, price: PERMANENT_WEAPON_SHOP_PRICE, nlvl: 1 }));
 
 function weaponTypeForSname(sname) {
   const prefix = String(sname || "").toLowerCase().split("_")[0];
@@ -1695,9 +1695,35 @@ function shopWeaponExtra(item) {
   return extra;
 }
 
-const canonicalShopWeapons = canonicalShopWeaponCatalog.map((item) =>
-  weapon(item.id, weaponTypeForSname(item.sname), item.slot, item.sname, item.price ?? SHOP_PRICE, shopWeaponExtra(item))
-);
+// GOST cards share the starter model, but retain their original inventory and text IDs.
+const gostWeapons = [
+  [11, 2, 16],
+  [12, 3, 54],
+  [13, 4, 220],
+  [14, 5, 6],
+  [15, 6, 3],
+  [16, 7, 4]
+].map(([id, starterId, reserve]) => {
+  const starter = defaultWeapons.find((item) => item.w_id === starterId);
+  return {
+    ...starter,
+    id,
+    w_id: id,
+    name: weaponTitleById[id],
+    desc: `w_${id}_desc`,
+    desca: `w_${id}_desca`,
+    ammo_tot: starter.ammo + reserve,
+    krit: starter.krit + 2,
+    sc: cost(1000 + id, PERMANENT_WEAPON_SHOP_PRICE)
+  };
+});
+const gostWeaponIds = new Set(gostWeapons.map((item) => item.w_id));
+const canonicalShopWeapons = [
+  ...gostWeapons,
+  ...canonicalShopWeaponCatalog.map((item) =>
+    weapon(item.id, weaponTypeForSname(item.sname), item.slot, item.sname, item.price ?? SHOP_PRICE, shopWeaponExtra(item))
+  )
+];
 const shopWeapons = canonicalShopWeapons.filter((item) => !hiddenShopWeaponIds.has(Number(item.w_id)));
 
 function numericField(value, fallback = 0) {
@@ -2342,7 +2368,7 @@ const restoredAssemblageDefinitions = [
   { id: 16, code: "vkks_silver_2014", items: [["Hats", "capVKKS02"], ["Shirts", "chood02"], ["Pants", "sportVKKS02"], ["Others", "medalsilver"]] },
   { id: 17, code: "vkks_bronze_2014", items: [["Hats", "capVKKS03"], ["Shirts", "chood03"], ["Pants", "sportVKKS03"], ["Others", "medalbronze"]] },
   { id: 18, code: "delta", items: [["Hats", "tacticalB01"], ["Shirts", "tacticB01"], ["Pants", "tacticB01"], ["Gloves", "tacticalB01"], ["Boots", "tacticalB01"], ["Others", "smertik"]] },
-  { id: 19, code: "ray", items: [["Hats", "capB08"], ["Masks", "bandB07"], ["Shirts", "hoodB08"], ["Pants", "sportB08"], ["Boots", "sneakV2B02"], ["Backpacks", "arrows"], ["Others", "raybanana"]] },
+  { id: 19, code: "ray", items: [["Hats", "capB08"], ["Masks", "bandB07"], ["Shirts", "hoodB08"], ["Pants", "sportB08"], ["Boots", "sneakV2B02"], ["Others", "raybanana"]] },
   { id: 20, code: "badboy", items: [["Shirts", "hoodB03"], ["Pants", "sportB03"], ["Others", "badboy"], ["Boots", "sneakV2B05"], ["Masks", "maskB01"], ["Hats", "capB04"]] },
   { id: 21, code: "acid_warrior", items: [["Hats", "hatB08"], ["Masks", "bandB03"], ["Shirts", "hoodB10"], ["Pants", "sportB10"], ["Boots", "sneakV2B06"], ["Others", "acidampoule"]] },
   { id: 22, code: "stuzha", items: [["Hats", "santa2"], ["Masks", "santa2"], ["Shirts", "santa2"], ["Backpacks", "santa2"], ["Gloves", "santa2"], ["Pants", "santa2"], ["Boots", "santa2"], ["Others", "santa2"]] },
@@ -2490,7 +2516,9 @@ const shopEnhancers = SHOP_ENHANCER_IDS.map((id) =>
 );
 const canonicalWeaponsById = new Map([...defaultWeapons, ...canonicalShopWeapons].map((item) => [Number(item.w_id), item]));
 const weaponSnameKey = (item) => String(item?.sn || item?.sname || "").toLowerCase();
-const canonicalWeaponsBySname = new Map([...defaultWeapons, ...canonicalShopWeapons].map((item) => [weaponSnameKey(item), item]).filter(([key]) => key));
+const canonicalWeaponsBySname = new Map([...defaultWeapons, ...canonicalShopWeapons]
+  .filter((item) => !gostWeaponIds.has(item.w_id))
+  .map((item) => [weaponSnameKey(item), item]).filter(([key]) => key));
 const canonicalWearsById = new Map(legacyShopWears.map((item) => [Number(item.w_id), item]));
 const canonicalTauntsById = new Map(canonicalTaunts.map((item) => [Number(item.t_id), item]));
 const canonicalEnhancersById = new Map(shopEnhancers.map((item) => [Number(item.e_id), item]));
@@ -3464,7 +3492,7 @@ function canonicalWeaponForRawItem(item) {
   if (Number(item?.itype || 0) !== 1) return null;
   const rawId = Number(item?.w_id ?? item?.id);
   const byId = canonicalWeaponsById.get(rawId) || null;
-  if (rawId >= 1 && rawId <= 7 && byId) return byId;
+  if (byId && ((rawId >= 1 && rawId <= 7) || gostWeaponIds.has(rawId))) return byId;
   return canonicalWeaponsBySname.get(weaponSnameKey(item)) || byId;
 }
 
@@ -3658,6 +3686,10 @@ function normalizeLoadoutInventory(selection, rawInventory = []) {
     }
 
     if (!hasInventoryWeapon(inventory, weaponId)) {
+      if (gostWeaponIds.has(weaponId)) {
+        weap[key] = slot;
+        continue;
+      }
       inventory.push(clone(canonical));
     }
   }
@@ -8873,7 +8905,8 @@ function weaponStatItems(account) {
         sh: statNumber(stats.sh ?? stats.shots, 0),
         hi: statNumber(stats.hi ?? stats.hits, 0)
       };
-    });
+    })
+    .filter(({ k, hs, ns }) => k > 0 || hs > 0 || ns > 0);
 }
 
 function gameModeStatItems(account) {
@@ -9444,19 +9477,30 @@ function accountById(playerId, targetStore = store) {
   return account ? normalizeAccount(account) : null;
 }
 
-async function searchPlayersByName(account, rawQuery) {
+async function searchPlayersByName(account, rawQuery, partial = false) {
   const query = String(rawQuery || "").trim();
   const normalizedQuery = query.toLowerCase();
   if (!normalizedQuery) return ok({ names: [] });
 
   const accounts = await allAccountsForStats();
-  const rows = accounts
+  const matches = accounts
     .filter((candidate) => {
       const id = Number(candidate.id || 0);
       if (!Number.isInteger(id) || id <= 0 || id === Number(account.id)) return false;
-      return String(candidate.name || "").trim().toLowerCase() === normalizedQuery;
-    })
-    .slice(0, 1)
+      const name = String(candidate.name || "").trim().toLowerCase();
+      return name === normalizedQuery || (partial && normalizedQuery.length >= 2 && name.includes(normalizedQuery));
+    });
+  if (partial) {
+    const priority = candidate => {
+      const name = String(candidate.name).trim().toLowerCase();
+      return name === normalizedQuery ? 0 : name.startsWith(normalizedQuery) ? 1 : 2;
+    };
+    matches.sort((a, b) => priority(a) - priority(b) || String(a.name).localeCompare(String(b.name)) || Number(a.id) - Number(b.id));
+    return ok({ names: matches.slice(0, 12).map(candidate => ({
+      i: String(Number(candidate.id)), n: String(candidate.name), l: Number(candidate.level || 1)
+    })) });
+  }
+  const rows = matches.slice(0, 1)
     .map((candidate) => ({ i: String(Number(candidate.id)), n: String(candidate.name || `Player ${candidate.id}`) }));
 
   console.log(`[social-search] user=${account.id} query=${query} exact=1 results=${rows.length}`);
@@ -13650,7 +13694,7 @@ async function routeAjax(url, resolvedAccount = null, requestOrigin = null) {
 
   if (page === "account") {
     if (act === "login") return ok({ auth: { id: account.id, key: account.key } });
-    if (act === "searcname") return searchPlayersByName(account, url.searchParams.get("v"));
+    if (act === "searcname") return searchPlayersByName(account, url.searchParams.get("v"), url.searchParams.get("partial") === "1");
     if (act === "cname" || act === "cpname") return changeName(account, url);
   }
 

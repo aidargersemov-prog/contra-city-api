@@ -4996,7 +4996,7 @@ msgid "wear_Backpacks_back01_desc"
 msgstr "Настоящий боец - вечный странник, и нужно быть готовым ко всему."
 
 msgid "wear_Backpacks_back01_desca"
-msgstr "Защита от пулеметов +5%"
+msgstr "Защита от автоматов +10%"
 
 msgid "wear_Backpacks_back02_name"
 msgstr "Черный ящик"
@@ -5014,7 +5014,7 @@ msgid "wear_Backpacks_guit01_desc"
 msgstr "С давних времен война и боевая песня идут рука об руку."
 
 msgid "wear_Backpacks_guit01_desca"
-msgstr "Защита от пулеметов +5%"
+msgstr "Защита от автоматов +7%"
 
 msgid "wear_Backpacks_guit02_name"
 msgstr "Рок-звезда"
@@ -5023,7 +5023,7 @@ msgid "wear_Backpacks_guit02_desc"
 msgstr "Настоящие мужчины не поют сопливых песен"
 
 msgid "wear_Backpacks_guit02_desca"
-msgstr "Защита от пулеметов +10%"
+msgstr "Защита от автоматов +7%"
 
 msgid "wear_Backpacks_turt01_name"
 msgstr "Черепанцирь"
@@ -5347,7 +5347,7 @@ msgid "wear_Backpacks_octopus_desc"
 msgstr "Дальний потомок Ктулху. Предсказывает победу и наводит сглаз на врагов, защищая своего Хозяина."
 
 msgid "wear_Backpacks_octopus_desca"
-msgstr "Защита от пулеметов +7%\nЗащита от автоматов +7%"
+msgstr "Защита от автоматов +11%"
 
 msgid "wear_Backpacks_arrows_name"
 msgstr "Неубиенный"
@@ -5356,7 +5356,7 @@ msgid "wear_Backpacks_arrows_desc"
 msgstr "Мишень, сделанная с соблюдением высочайшего стандарта качества. Дразнит врагов, защищает владельца."
 
 msgid "wear_Backpacks_arrows_desca"
-msgstr "Защита от автоматов +6%"
+msgstr "Защита от автоматов +8%"
 
 msgid "wear_Backpacks_darts_name"
 msgstr "Дартс Вейдер"
@@ -5374,7 +5374,7 @@ msgid "wear_Backpacks_rocket01_desc"
 msgstr "Свобода – это власть победителей. (Поговорка Федерации)"
 
 msgid "wear_Backpacks_rocket01_desca"
-msgstr "Защита от пулеметов +10%\nЗащита от автоматов +10%"
+msgstr "Защита от автоматов +6%"
 
 msgid "wear_Backpacks_rocket02_name"
 msgstr "Равенство"
@@ -5392,7 +5392,7 @@ msgid "wear_Backpacks_rec_desc"
 msgstr "Побеждай на мажорной ноте!"
 
 msgid "wear_Backpacks_rec_desca"
-msgstr "Защита от пулеметов +7%\nЗащита от автоматов +7%"
+msgstr "Защита от автоматов +10%"
 
 msgid "wear_Backpacks_shield_name"
 msgstr "Варягъ"
@@ -5401,7 +5401,7 @@ msgid "wear_Backpacks_shield_desc"
 msgstr "Со щитом или на щите!"
 
 msgid "wear_Backpacks_shield_desca"
-msgstr "Защита от пулеметов +7%"
+msgstr "Защита от автоматов +8%"
 
 msgid "wear_Hats_vietnam_name"
 msgstr "Брюс ли?"
@@ -5617,7 +5617,7 @@ msgid "wear_Backpacks_extinguisher_desc"
 msgstr "Лучше иметь при себе на случай пожара. Особенно, если поджигают тебя самого."
 
 msgid "wear_Backpacks_extinguisher_desca"
-msgstr "Защита от огнеметов +10%"
+msgstr "Защита от автоматов +9%"
 
 msgid "wear_Shirts_chood01_name"
 msgstr "Золотой призер ВККС"
@@ -6058,7 +6058,7 @@ msgid "wear_Backpacks_Morte_desc"
 msgstr "Кто-то говорит, что это экспонат анатомического музея, кто-то, что реальный череп. Главное одно – он полезен в бою."
 
 msgid "wear_Backpacks_Morte_desca"
-msgstr "Защита от автоматов +11%\nЗащита от пулеметов +11%"
+msgstr "Защита от автоматов +11%"
 
 msgid "wear_Backpacks_Raven_name"
 msgstr "Каркуш"
@@ -6067,7 +6067,7 @@ msgid "wear_Backpacks_Raven_desc"
 msgstr "Этот ворон – предвестник поражения для врагов и талисман победы для того, кого он сопровождает."
 
 msgid "wear_Backpacks_Raven_desca"
-msgstr "Защита от автоматов +11%\nЗащита от пулеметов +11%"
+msgstr "Защита от автоматов +7%"
 
 msgid "wear_Backpacks_Scarecrow_name"
 msgstr "Страшилло"
