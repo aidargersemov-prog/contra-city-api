@@ -1,9 +1,12 @@
 const subject = 'Код подтверждения почты — Contra City';
+const telegram = 'https://t.me/contracityrebuild';
+const discord = 'https://discord.gg/JXumw2aEZD';
 
 export function registrationEmail(code) {
   if (!/^\d{6}$/.test(code)) throw new TypeError('Expected a six-digit registration code');
   const textContent = 'Подтверждение почты Contra City\n\nКод: ' + code +
-    '\nВведите его в окне регистрации. Код действует 10 минут. Если вы не запрашивали код, просто проигнорируйте это письмо.';
+    '\nВведите его в окне регистрации. Код действует 10 минут. Если вы не запрашивали код, просто проигнорируйте это письмо.' +
+    '\n\nTelegram: ' + telegram + '\nDiscord: ' + discord;
   const htmlContent = `<!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
 <body style="margin:0;background:#17110e;color:#fff6eb;font-family:Arial,sans-serif">
@@ -23,8 +26,22 @@ export function registrationEmail(code) {
 <td width="50%"><div style="height:1px;background:#774722"></div></td>
 </tr></table>
 <p style="margin:24px 0 0;line-height:1.55;color:#dfd0c3">Код действует 10 минут. Если вы не запрашивали код, просто проигнорируйте это письмо.</p>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-top:28px;border-top:1px solid #684128">
+<tr><td style="padding-top:18px;font-size:0">
+<table role="presentation" cellspacing="0" cellpadding="0" style="display:inline-table;vertical-align:top;max-width:100%;margin:0 24px 10px 0;font-size:13px">
+<tr><td style="padding:0 7px 6px 0"><img src="https://contra-city.net/mail-logo.png" width="27" height="27" alt="" style="display:block"></td>
+<td style="padding-bottom:6px;color:#fff6eb;font-size:13px;font-weight:bold">CONTRA CITY</td></tr>
+<tr><td colspan="2" style="color:#c1a892;font-size:12px;line-height:1.5">© Contra City 2026.<br>Все права защищены.</td></tr>
+</table>
+<table role="presentation" cellspacing="0" cellpadding="0" style="display:inline-table;vertical-align:top;max-width:100%;margin:0 0 10px;font-size:13px">
+<tr><td style="padding:0 0 8px;color:#dfd0c3;font-size:13px">Мы в социальных сетях</td></tr>
+<tr><td>
+<a href="${telegram}" style="display:inline-block;margin:0 6px 4px 0;padding:7px 10px;border:1px solid #684128;border-radius:18px;color:#ffc24b;background:#362316;text-decoration:underline;font-size:12px;font-weight:bold">Telegram</a>
+<a href="${discord}" style="display:inline-block;margin:0 0 4px;padding:7px 10px;border:1px solid #684128;border-radius:18px;color:#ffc24b;background:#362316;text-decoration:underline;font-size:12px;font-weight:bold">Discord</a>
 </td></tr>
-<tr><td align="center" style="padding:22px 0 0;color:#c1a892;font-size:13px">Contra City 2.0</td></tr>
+</table>
+</td></tr></table>
+</td></tr>
 </table>
 </td></tr></table>
 </body></html>`;
