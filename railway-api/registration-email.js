@@ -36,8 +36,8 @@ export function registrationEmail(code) {
 <table role="presentation" cellspacing="0" cellpadding="0" style="display:inline-table;vertical-align:top;max-width:100%;margin:0 0 10px;font-size:13px">
 <tr><td style="padding:0 0 8px;color:#dfd0c3;font-size:13px">Мы в социальных сетях</td></tr>
 <tr><td>
-<a href="${telegram}" style="display:inline-block;margin:0 6px 4px 0;padding:7px 10px;border:1px solid #684128;border-radius:18px;color:#ffc24b;background:#362316;text-decoration:underline;font-size:12px;font-weight:bold">Telegram</a>
-<a href="${discord}" style="display:inline-block;margin:0 0 4px;padding:7px 10px;border:1px solid #684128;border-radius:18px;color:#ffc24b;background:#362316;text-decoration:underline;font-size:12px;font-weight:bold">Discord</a>
+<a href="${telegram}" style="display:inline-block;margin-right:8px;text-decoration:none"><img src="https://contra-city.net/mail-telegram.png" width="34" height="34" alt="Telegram" style="display:block;border:0;color:#ffc24b"></a>
+<a href="${discord}" style="display:inline-block;margin-right:8px;text-decoration:none"><img src="https://contra-city.net/mail-discord.png" width="34" height="34" alt="Discord" style="display:block;border:0;color:#ffc24b"></a>
 </td></tr>
 </table>
 </td></tr></table>
