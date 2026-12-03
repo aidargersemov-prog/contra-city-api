@@ -1,4 +1,5 @@
 import http from "node:http";
+import { createWebsiteRegistration } from "./website-registration.js";
 import { claimGameVisit, auditClientAddress, auditNetworkInfo } from "./admin-logs/game-access.js";
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -27,7 +28,7 @@ import {
 } from "./case-loot.js";
 
 const PORT = Number(process.env.PORT || 3000);
-const API_BUILD_ID = "railway-api-2026-11-30-weapon-stat-kill-filter-v210";
+const API_BUILD_ID = "railway-api-2026-12-04-website-registration";
 const WORKSHOP_ENABLED = false;
 const ENHANCERS_ENABLED = false;
 const CREATE_CODE = process.env.CREATE_CODE || "";
@@ -2677,8 +2678,10 @@ function cleanName(value) {
   return name || "ContraCity";
 }
 
+const reservedWebsiteAccountIds = new Set();
+
 function nextAccountId() {
-  const ids = Object.keys(store?.accounts || {})
+  const ids = [...Object.keys(store?.accounts || {}), ...reservedWebsiteAccountIds]
     .map((id) => Number(id))
     .filter((id) => Number.isInteger(id) && id > 0);
   return (ids.length ? Math.max(...ids) : 0) + 1;
@@ -3462,6 +3465,24 @@ async function savePostgresStore(nextStore) {
 }
 
 let store = await initStore();
+const websiteRegistrationToken = process.env.SITE_REGISTRATION_TOKEN;
+const websiteRegistration = pgPool && websiteRegistrationToken && process.env.BREVO_API_KEY && process.env.BREVO_SENDER_EMAIL
+  ? createWebsiteRegistration({
+      pool: pgPool,
+      secret: websiteRegistrationToken,
+      reserveAccount() {
+        const id = nextAccountId();
+        const account = starterAccount('Pending ' + id, id, newAccountKey(id));
+        account.namePending = true;
+        reservedWebsiteAccountIds.add(id);
+        return {
+          account,
+          publish: () => { store.accounts[id] = account; },
+          release: () => reservedWebsiteAccountIds.delete(id),
+        };
+      },
+    })
+  : null;
 if (pgPool && TELEGRAM_LINK_API_TOKEN) {
   cleanupTelegramPairingState().catch((error) => {
     console.error("[telegram-pairing] initial cleanup failed", error);
@@ -14852,6 +14873,22 @@ async function handleHttpRequest(req, res) {
     return;
   }
   const url = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
+  if (url.pathname === '/internal/site-registration/start' || url.pathname === '/internal/site-registration/verify') {
+    if (!websiteRegistration || req.method !== 'POST' || !safeTokenEquals(req.headers['x-site-registration-token'], websiteRegistrationToken)) {
+      sendJson(res, { error: 'not_found' }, 404);
+      return;
+    }
+    let body;
+    try {
+      body = await readJsonBody(req, 4096);
+    } catch {
+      if (!res.destroyed) sendJson(res, { error: 'invalid_registration' }, 400);
+      return;
+    }
+    const [status, payload] = url.pathname.endsWith('/start') ? await websiteRegistration.start(body) : await websiteRegistration.verify(body);
+    sendJson(res, payload, status, { 'Cache-Control': 'no-store' });
+    return;
+  }
   if (!allowPlayerFacingOrigin(req, url.pathname)) {
     sendJson(res, { ok: false, error: "not_found" }, 404);
     return;
