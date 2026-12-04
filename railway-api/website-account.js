@@ -2,6 +2,7 @@ import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 
 const deriveKey = promisify(scrypt);
+const launcherAdminEmail = 'rodrigobratk@gmail.com';
 const sessionSeconds = 7 * 24 * 60 * 60;
 const tokenPattern = /^[A-Za-z0-9_-]{43}$/;
 
@@ -13,7 +14,7 @@ function playerProfile(player) {
   return { nickname: player.name_pending ? 'None' : player.name, level: player.level, balance: player.money };
 }
 
-export function createWebsiteAccount(pool, { loginLink, activePlayerBan } = {}) {
+export function createWebsiteAccount(pool, { loginLink, activePlayerBan, launcherGame } = {}) {
   async function login(body) {
     const email = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : '';
     const password = body?.password;
@@ -23,7 +24,7 @@ export function createWebsiteAccount(pool, { loginLink, activePlayerBan } = {}) 
     }
 
     const result = await pool.query(
-      `SELECT p.id, p.name, p.name_pending, p.level, p.money, r.password_hash
+      `SELECT p.id, p.name, p.name_pending, p.level, p.money, r.password_hash, r.email
        FROM website_registrations r JOIN players p ON p.id = r.player_id
        WHERE r.email = $1 AND r.verified_at IS NOT NULL`,
       [email]
@@ -40,7 +41,7 @@ export function createWebsiteAccount(pool, { loginLink, activePlayerBan } = {}) 
       "INSERT INTO website_account_sessions (token_hash, player_id, expires_at) VALUES ($1, $2, now() + $3 * interval '1 second')",
       [tokenHash(token), player.id, sessionSeconds]
     );
-    return [200, { token, maxAge: sessionSeconds, profile: playerProfile(player) }];
+    return [200, { token, maxAge: sessionSeconds, profile: { ...playerProfile(player), launcherAdmin: player.email === launcherAdminEmail } }];
   }
 
   async function session(body) {
@@ -81,5 +82,51 @@ export function createWebsiteAccount(pool, { loginLink, activePlayerBan } = {}) 
     return [200, { loginLink: loginLink({ id: player.id, key: player.cckey }) }];
   }
 
-  return { login, session, logout, 'game-link': gameLink };
+  async function launcherActor(body) {
+    if (typeof body?.token !== 'string' || !tokenPattern.test(body.token)) return null;
+    const result = await pool.query(
+      `SELECT p.id, r.email
+       FROM website_account_sessions s
+       JOIN players p ON p.id = s.player_id
+       JOIN website_registrations r ON r.player_id = p.id AND r.verified_at IS NOT NULL
+       WHERE s.token_hash = $1 AND s.expires_at > now()`,
+      [tokenHash(body.token)]
+    );
+    return result.rows[0] || null;
+  }
+
+  async function devicePolicy() {
+    const result = await pool.query('SELECT required FROM website_launcher_device_policy WHERE singleton = TRUE');
+    return result.rows[0]?.required !== false;
+  }
+
+  async function launcherHardware(body) {
+    const actor = await launcherActor(body);
+    if (!actor) return [401, { error: 'login_required' }];
+    if (actor.email !== launcherAdminEmail || await activePlayerBan(actor.id)) {
+      return [403, { error: 'forbidden' }];
+    }
+    if (Object.hasOwn(body, 'required')) {
+      if (typeof body.required !== 'boolean') return [400, { error: 'invalid_policy' }];
+      const result = await pool.query(
+        `INSERT INTO website_launcher_device_policy (singleton, required, updated_by)
+         VALUES (TRUE, $1, $2) ON CONFLICT (singleton) DO UPDATE
+         SET required = EXCLUDED.required, updated_by = EXCLUDED.updated_by, updated_at = now()
+         RETURNING required`,
+        [body.required, actor.id]
+      );
+      console.info('[website-launcher] device policy updated by player=' + actor.id + ' required=' + result.rows[0].required);
+      return [200, { required: result.rows[0].required }];
+    }
+    return [200, { required: await devicePolicy() }];
+  }
+
+  async function prepareLauncherGame(body, req) {
+    const actor = await launcherActor(body);
+    if (!actor) return [401, { error: 'login_required' }];
+    return launcherGame(actor.id, body, req, await devicePolicy());
+  }
+
+  return { login, session, logout, 'game-link': gameLink, 'launcher-hardware': launcherHardware,
+    'launcher-game': prepareLauncherGame };
 }

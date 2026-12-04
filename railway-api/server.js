@@ -1,3 +1,4 @@
+import { isIP } from "node:net";
 import http from "node:http";
 import { createWebsiteRegistration } from "./website-registration.js";
 import { createWebsiteAccount } from "./website-account.js";
@@ -29,7 +30,7 @@ import {
 } from "./case-loot.js";
 
 const PORT = Number(process.env.PORT || 3000);
-const API_BUILD_ID = "railway-api-2026-12-05-website-game-link";
+const API_BUILD_ID = "railway-api-2026-12-05-tauri-launcher-device";
 const WORKSHOP_ENABLED = false;
 const ENHANCERS_ENABLED = false;
 const CREATE_CODE = process.env.CREATE_CODE || "";
@@ -3468,7 +3469,7 @@ async function savePostgresStore(nextStore) {
 let store = await initStore();
 const websiteRegistrationToken = process.env.SITE_REGISTRATION_TOKEN;
 const websiteAccount = pgPool && websiteRegistrationToken
-  ? createWebsiteAccount(pgPool, { loginLink, activePlayerBan })
+  ? createWebsiteAccount(pgPool, { loginLink, activePlayerBan, launcherGame: prepareWebsiteLauncherGame })
   : null;
 const websiteRegistration = pgPool && websiteRegistrationToken && process.env.BREVO_API_KEY && process.env.BREVO_SENDER_EMAIL
   ? createWebsiteRegistration({
@@ -8116,6 +8117,49 @@ function verifyLauncherDeviceSignature(device, nonce, signature) {
     console.warn(`[launcher-device] signature verify failed keyId=${device.deviceKeyId}: ${error.message}`);
     return false;
   }
+}
+
+async function prepareWebsiteLauncherGame(playerId, body, req, requireDevice) {
+  const account = await loadPostgresAccount(playerId);
+  if (!account?.key) return [401, { error: "login_required" }];
+  if (await activePlayerBan(account.id)) return [403, { error: "game_access_denied" }];
+  if (!allowResolvedIdentityRequest(req, account, body)) return [429, { error: "rate_limited" }];
+
+  const clientIp = req.headers["x-site-launcher-ip"];
+  if (!isIP(String(clientIp || ""))) return [503, { error: "launcher_ip_unavailable" }];
+  const clientRequest = {
+    headers: { "x-forwarded-for": clientIp.includes(":") ? "[" + clientIp + "]" : clientIp },
+    socket: { remoteAddress: clientIp }
+  };
+  if (requireDevice) {
+    if (body.challenge === true) {
+      const device = await loadLauncherDevice(account.id);
+      const deviceKeyId = normalizeLauncherDeviceKeyId(body.deviceKeyId);
+      if (!device || !deviceKeyId || device.deviceKeyId !== deviceKeyId) {
+        return [403, { error: "device_mismatch" }];
+      }
+      return [200, createLauncherDeviceChallenge(account, deviceKeyId)];
+    }
+    const access = await verifyLauncherDeviceAccess(account, body, clientRequest);
+    if (!access.ok) return [access.status, { error: access.error }];
+  }
+
+  if (body.action === "telegram_request" || body.action === "telegram_claim") {
+    const deviceKeyId = requireDevice ? normalizeLauncherDeviceKeyId(body.deviceKeyId)
+      : "website." + crypto.createHash("sha256").update(body.token).digest("hex").slice(0, 32);
+    const device = { deviceKeyId };
+    const result = body.action === "telegram_request"
+      ? await createTelegramLoginRequest(account, device, clientRequest)
+      : await claimTelegramPairingCode(account, device, clientRequest, body);
+    if (!result.ok) return [result.status || 403, { error: result.error }];
+    return [200, { loginRequestId: result.loginRequestId, verified: result.telegram?.verified === true }];
+  }
+  if (!(await launcherTelegramStatus(account, clientRequest)).verified) {
+    return [403, { error: "telegram_verification_required" }];
+  }
+  if (await activePlayerBan(account.id)) return [403, { error: "game_access_denied" }];
+  const { manifestUrl, updateKey, sessionAuth } = launcherStatePayload(account);
+  return [200, { manifestUrl, updateKey, sessionAuth }];
 }
 
 async function verifyLauncherDeviceAccess(account, body, req) {
@@ -14877,7 +14921,7 @@ async function handleHttpRequest(req, res) {
     return;
   }
   const url = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
-  const websiteAccountRoute = url.pathname.match(/^\/internal\/site-account\/(login|session|logout|game-link)$/);
+  const websiteAccountRoute = url.pathname.match(/^\/internal\/site-account\/(login|session|logout|game-link|launcher-hardware|launcher-game)$/);
   if (websiteAccountRoute) {
     if (!websiteAccount || req.method !== 'POST' || !safeTokenEquals(req.headers['x-site-registration-token'], websiteRegistrationToken)) {
       sendJson(res, { error: 'not_found' }, 404);
@@ -14890,7 +14934,7 @@ async function handleHttpRequest(req, res) {
       if (!res.destroyed) sendJson(res, { error: 'invalid_credentials' }, 400);
       return;
     }
-    const [status, payload] = await websiteAccount[websiteAccountRoute[1]](body);
+    const [status, payload] = await websiteAccount[websiteAccountRoute[1]](body, req);
     sendJson(res, payload, status, { 'Cache-Control': 'no-store' });
     return;
   }
