@@ -29,7 +29,7 @@ import {
 } from "./case-loot.js";
 
 const PORT = Number(process.env.PORT || 3000);
-const API_BUILD_ID = "railway-api-2026-12-04-website-email-login";
+const API_BUILD_ID = "railway-api-2026-12-05-website-game-link";
 const WORKSHOP_ENABLED = false;
 const ENHANCERS_ENABLED = false;
 const CREATE_CODE = process.env.CREATE_CODE || "";
@@ -3467,7 +3467,9 @@ async function savePostgresStore(nextStore) {
 
 let store = await initStore();
 const websiteRegistrationToken = process.env.SITE_REGISTRATION_TOKEN;
-const websiteAccount = pgPool && websiteRegistrationToken ? createWebsiteAccount(pgPool) : null;
+const websiteAccount = pgPool && websiteRegistrationToken
+  ? createWebsiteAccount(pgPool, { loginLink, activePlayerBan })
+  : null;
 const websiteRegistration = pgPool && websiteRegistrationToken && process.env.BREVO_API_KEY && process.env.BREVO_SENDER_EMAIL
   ? createWebsiteRegistration({
       pool: pgPool,
@@ -14875,7 +14877,7 @@ async function handleHttpRequest(req, res) {
     return;
   }
   const url = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
-  const websiteAccountRoute = url.pathname.match(/^\/internal\/site-account\/(login|session|logout)$/);
+  const websiteAccountRoute = url.pathname.match(/^\/internal\/site-account\/(login|session|logout|game-link)$/);
   if (websiteAccountRoute) {
     if (!websiteAccount || req.method !== 'POST' || !safeTokenEquals(req.headers['x-site-registration-token'], websiteRegistrationToken)) {
       sendJson(res, { error: 'not_found' }, 404);

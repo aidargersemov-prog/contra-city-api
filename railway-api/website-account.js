@@ -13,7 +13,7 @@ function playerProfile(player) {
   return { nickname: player.name_pending ? 'None' : player.name, level: player.level, balance: player.money };
 }
 
-export function createWebsiteAccount(pool) {
+export function createWebsiteAccount(pool, { loginLink, activePlayerBan } = {}) {
   async function login(body) {
     const email = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : '';
     const password = body?.password;
@@ -61,5 +61,25 @@ export function createWebsiteAccount(pool) {
     return [200, { ok: true }];
   }
 
-  return { login, session, logout };
+  async function gameLink(body) {
+    if (typeof body?.token !== 'string' || !tokenPattern.test(body.token)) {
+      return [401, { error: 'login_required' }];
+    }
+
+    const result = await pool.query(
+      `SELECT p.id, p.cckey
+       FROM website_account_sessions s
+       JOIN players p ON p.id = s.player_id
+       JOIN website_registrations r ON r.player_id = p.id AND r.verified_at IS NOT NULL
+       WHERE s.token_hash = $1 AND s.expires_at > now()`,
+      [tokenHash(body.token)]
+    );
+    const player = result.rows[0];
+    if (!player || !player.cckey) return [401, { error: 'login_required' }];
+    if (await activePlayerBan(player.id)) return [403, { error: 'game_access_denied' }];
+
+    return [200, { loginLink: loginLink({ id: player.id, key: player.cckey }) }];
+  }
+
+  return { login, session, logout, 'game-link': gameLink };
 }
