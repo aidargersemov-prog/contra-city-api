@@ -1,5 +1,6 @@
 import http from "node:http";
 import { createWebsiteRegistration } from "./website-registration.js";
+import { createWebsiteAccount } from "./website-account.js";
 import { claimGameVisit, auditClientAddress, auditNetworkInfo } from "./admin-logs/game-access.js";
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -28,7 +29,7 @@ import {
 } from "./case-loot.js";
 
 const PORT = Number(process.env.PORT || 3000);
-const API_BUILD_ID = "railway-api-2026-12-04-website-registration";
+const API_BUILD_ID = "railway-api-2026-12-04-website-email-login";
 const WORKSHOP_ENABLED = false;
 const ENHANCERS_ENABLED = false;
 const CREATE_CODE = process.env.CREATE_CODE || "";
@@ -3466,6 +3467,7 @@ async function savePostgresStore(nextStore) {
 
 let store = await initStore();
 const websiteRegistrationToken = process.env.SITE_REGISTRATION_TOKEN;
+const websiteAccount = pgPool && websiteRegistrationToken ? createWebsiteAccount(pgPool) : null;
 const websiteRegistration = pgPool && websiteRegistrationToken && process.env.BREVO_API_KEY && process.env.BREVO_SENDER_EMAIL
   ? createWebsiteRegistration({
       pool: pgPool,
@@ -14873,6 +14875,24 @@ async function handleHttpRequest(req, res) {
     return;
   }
   const url = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
+  const websiteAccountRoute = url.pathname.match(/^\/internal\/site-account\/(login|session|logout)$/);
+  if (websiteAccountRoute) {
+    if (!websiteAccount || req.method !== 'POST' || !safeTokenEquals(req.headers['x-site-registration-token'], websiteRegistrationToken)) {
+      sendJson(res, { error: 'not_found' }, 404);
+      return;
+    }
+    let body;
+    try {
+      body = await readJsonBody(req, 4096);
+    } catch {
+      if (!res.destroyed) sendJson(res, { error: 'invalid_credentials' }, 400);
+      return;
+    }
+    const [status, payload] = await websiteAccount[websiteAccountRoute[1]](body);
+    sendJson(res, payload, status, { 'Cache-Control': 'no-store' });
+    return;
+  }
+
   if (url.pathname === '/internal/site-registration/start' || url.pathname === '/internal/site-registration/verify') {
     if (!websiteRegistration || req.method !== 'POST' || !safeTokenEquals(req.headers['x-site-registration-token'], websiteRegistrationToken)) {
       sendJson(res, { error: 'not_found' }, 404);
