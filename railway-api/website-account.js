@@ -14,7 +14,7 @@ function playerProfile(player) {
   return { nickname: player.name_pending ? 'None' : player.name, level: player.level, balance: player.money };
 }
 
-export function createWebsiteAccount(pool, { loginLink, activePlayerBan, launcherGame } = {}) {
+export function createWebsiteAccount(pool, { loginLink, activePlayerBan, launcherGame, launcherTelegramCheck } = {}) {
   async function login(body) {
     const email = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : '';
     const password = body?.password;
@@ -85,7 +85,7 @@ export function createWebsiteAccount(pool, { loginLink, activePlayerBan, launche
   async function launcherActor(body) {
     if (typeof body?.token !== 'string' || !tokenPattern.test(body.token)) return null;
     const result = await pool.query(
-      `SELECT p.id, r.email
+      `SELECT p.id, p.cckey, r.email
        FROM website_account_sessions s
        JOIN players p ON p.id = s.player_id
        JOIN website_registrations r ON r.player_id = p.id AND r.verified_at IS NOT NULL
@@ -127,6 +127,12 @@ export function createWebsiteAccount(pool, { loginLink, activePlayerBan, launche
     return launcherGame(actor.id, body, req, await devicePolicy());
   }
 
+  async function readLauncherTelegramStatus(body, req) {
+    const actor = await launcherActor(body);
+    if (!actor) return [401, { error: 'login_required' }];
+    return launcherTelegramCheck({ id: actor.id, key: actor.cckey }, req);
+  }
+
   return { login, session, logout, 'game-link': gameLink, 'launcher-hardware': launcherHardware,
-    'launcher-game': prepareLauncherGame };
+    'launcher-game': prepareLauncherGame, 'launcher-telegram-status': readLauncherTelegramStatus };
 }
