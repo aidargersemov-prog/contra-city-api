@@ -1,6 +1,7 @@
 import { isIP } from "node:net";
 import http from "node:http";
 import { createWebsiteRegistration } from "./website-registration.js";
+import { isRevokedGameKey, revokedGameKeyPrefix, securityPolicyError } from "./website-security.js";
 import { createWebsiteAccount } from "./website-account.js";
 import { claimGameVisit, auditClientAddress, auditNetworkInfo } from "./admin-logs/game-access.js";
 import crypto from "node:crypto";
@@ -30,7 +31,7 @@ import {
 } from "./case-loot.js";
 
 const PORT = Number(process.env.PORT || 3000);
-const API_BUILD_ID = "railway-api-2026-12-05-launcher-telegram-status";
+const API_BUILD_ID = "railway-api-2026-12-05-closed-beta-security";
 const WORKSHOP_ENABLED = false;
 const ENHANCERS_ENABLED = false;
 const DEFAULT_KEY = process.env.DEFAULT_KEY || "contra-revive-key";
@@ -3445,7 +3446,7 @@ async function savePostgresStore(nextStore) {
 let store = await initStore();
 const websiteRegistrationToken = process.env.SITE_REGISTRATION_TOKEN;
 const websiteAccount = pgPool && websiteRegistrationToken
-  ? createWebsiteAccount(pgPool, { loginLink, activePlayerBan, launcherGame: prepareWebsiteLauncherGame, launcherTelegramCheck: readWebsiteLauncherTelegram })
+  ? createWebsiteAccount(pgPool, { loginLink, activePlayerBan, launcherGame: prepareWebsiteLauncherGame, launcherTelegramCheck: readWebsiteLauncherTelegram, keyActions: rotateLauncherGameLink })
   : null;
 const websiteRegistration = pgPool && websiteRegistrationToken && process.env.BREVO_API_KEY && process.env.BREVO_SENDER_EMAIL
   ? createWebsiteRegistration({
@@ -3948,7 +3949,7 @@ async function accountFromRequestUnchecked(url) {
   if (!credentials) {
     return null;
   }
-  if (isRevokedGameLinkKey(credentials.id, credentials.key)) {
+  if (isRevokedGameKey(credentials.key) || isRevokedGameLinkKey(credentials.id, credentials.key)) {
     return null;
   }
 
@@ -3956,7 +3957,12 @@ async function accountFromRequestUnchecked(url) {
   const cached = store.accounts[credentials.id] ? normalizeAccount(store.accounts[credentials.id]) : null;
   if (cached && cached.key === credentials.key) {
     store.accounts[credentials.id] = cached;
-    const resolved = skipPreRefresh ? cached : await refreshAccountFromPostgres(cached);
+    if (skipPreRefresh && pgPool) {
+      const authenticated = await pgPool.query("SELECT 1 FROM players WHERE id = $1 AND cckey = $2", [credentials.id, credentials.key]);
+      if (!authenticated.rowCount) return null;
+    }
+    const resolved = skipPreRefresh ? cached : await refreshAccountFromPostgres(cached, { strictKey: true });
+    if (!resolved || resolved.key !== credentials.key) return null;
     logClanPreRoute(skipPreRefresh ? "cache" : "cache-pg-refresh");
     return resolved;
   }
@@ -4122,19 +4128,21 @@ async function loadPostgresAccount(id) {
   return normalizeAccount(account);
 }
 
-async function refreshAccountFromPostgres(account) {
+async function refreshAccountFromPostgres(account, { strictKey = false } = {}) {
   if (!pgPool || !account?.id) return account;
 
   try {
     await pgSaveChain.catch(() => {});
     const fresh = await loadPostgresAccount(account.id);
-    if (!fresh) return account;
-    if (account.key && fresh.key && account.key !== fresh.key) return account;
+    if (!fresh || (account.key && fresh.key && account.key !== fresh.key)) {
+      return strictKey ? null : account;
+    }
 
     store.accounts[String(fresh.id)] = fresh;
     return fresh;
   } catch (error) {
     console.error("[postgres] account refresh failed", error);
+    if (strictKey) throw error;
     return account;
   }
 }
@@ -4174,6 +4182,7 @@ function publicBaseUrl(requestOrigin = null) {
 }
 
 function loginLink(account, requestOrigin = null) {
+  if (isRevokedGameKey(account.key)) return "";
   return `${publicBaseUrl(requestOrigin)}/vk-login?${sessionAuth(account)}`;
 }
 
@@ -7570,7 +7579,14 @@ async function resetLauncherGameLinkForTelegramAdmin(
     return { ok: false, status: 403, error: "admin_forbidden" };
   }
 
-  const rotated = await rotateLauncherGameLink(playerId);
+  let rotated;
+  try {
+    rotated = await rotateLauncherGameLink(playerId);
+  } catch (error) {
+    const reason = securityPolicyError(error);
+    if (reason) return { ok: false, status: 403, error: reason };
+    throw error;
+  }
   if (!rotated?.account) {
     return { ok: false, status: 404, error: "player_not_found" };
   }
@@ -7987,6 +8003,8 @@ async function bindLauncherDevice(account, body, req) {
         return { ok: false, error: "device_signature_required" };
       }
     } catch (error) {
+      const reason = securityPolicyError(error);
+      if (reason) return { ok: false, error: reason };
       if (error?.code === "23505") {
         return { ok: false, error: "device_already_bound" };
       }
@@ -8116,6 +8134,7 @@ async function readWebsiteLauncherTelegram(account, req) {
 async function prepareWebsiteLauncherGame(playerId, body, req, requireDevice) {
   const account = await loadPostgresAccount(playerId);
   if (!account?.key) return [401, { error: "login_required" }];
+  if (isRevokedGameKey(account.key)) return [403, { error: "game_access_denied" }];
   if (await activePlayerBan(account.id)) return [403, { error: "game_access_denied" }];
   if (!allowResolvedIdentityRequest(req, account, body)) return [429, { error: "rate_limited" }];
 
@@ -8157,7 +8176,13 @@ async function verifyLauncherDeviceAccess(account, body, req) {
   const currentLinkKeyHash = launcherLinkKeyHash(account.key);
   if (current?.linkKeyHash && !safeTokenEquals(current.linkKeyHash, currentLinkKeyHash)) {
     console.warn(`[launcher-device] stale link generation reset player=${account.id} keyId=${current.deviceKeyId}`);
-    await deleteLauncherDeviceBinding(account.id);
+    try {
+      await deleteLauncherDeviceBinding(account.id);
+    } catch (error) {
+      const reason = securityPolicyError(error);
+      if (reason) return { ok: false, status: 403, error: reason };
+      throw error;
+    }
     current = null;
   }
   if (!current) {
@@ -8227,10 +8252,10 @@ function isRevokedGameLinkKey(accountId, key) {
   return hashes.some((revokedHash) => safeTokenEquals(revokedHash, hash));
 }
 
-async function rotateLauncherGameLink(accountId) {
+async function rotateLauncherGameLink(accountId, { revoke = false, actorPlayerId } = {}) {
   const playerId = Number(accountId);
   if (!Number.isInteger(playerId) || playerId <= 0) return null;
-  const nextKey = newAccountKey(playerId);
+  const nextKey = revoke ? revokedGameKeyPrefix + crypto.randomUUID() : newAccountKey(playerId);
   let bindingRemoved = false;
   let telegramBindingRemoved = false;
   let account = null;
@@ -8247,24 +8272,34 @@ async function rotateLauncherGameLink(accountId) {
         return null;
       }
       previousKey = String(existing.rows[0].cckey || "");
-      bindingRemoved = await deleteLauncherDeviceBinding(playerId, client);
-      const telegramBinding = await client.query(
-        "DELETE FROM launcher_telegram_bindings WHERE player_id = $1",
-        [playerId]
-      );
-      telegramBindingRemoved = telegramBinding.rowCount > 0;
-      await client.query(
-        "DELETE FROM launcher_telegram_pairing_codes WHERE player_id = $1 OR expected_player_id = $1",
-        [playerId]
-      );
-      await client.query(
-        "DELETE FROM launcher_telegram_login_requests WHERE player_id = $1",
-        [playerId]
-      );
+      if (!revoke) {
+        bindingRemoved = await deleteLauncherDeviceBinding(playerId, client);
+        const telegramBinding = await client.query(
+          "DELETE FROM launcher_telegram_bindings WHERE player_id = $1",
+          [playerId]
+        );
+        telegramBindingRemoved = telegramBinding.rowCount > 0;
+        await client.query(
+          "DELETE FROM launcher_telegram_pairing_codes WHERE player_id = $1 OR expected_player_id = $1",
+          [playerId]
+        );
+        await client.query(
+          "DELETE FROM launcher_telegram_login_requests WHERE player_id = $1",
+          [playerId]
+        );
+      }
       await client.query(
         "UPDATE players SET cckey = $2, updated_at = now() WHERE id = $1",
         [playerId, nextKey]
       );
+      if (actorPlayerId) {
+        await writeAuditEvent(client, {
+          playerId, eventType: revoke ? "admin_game_key_revoked" : "admin_game_link_reset",
+          category: "security", source: "website_admin",
+          description: revoke ? "Игровой ключ отозван" : "Выпущен новый игровой ключ",
+          metadata: { actorPlayerId }
+        });
+      }
       await client.query("COMMIT");
     } catch (error) {
       await client.query("ROLLBACK");
@@ -8279,8 +8314,10 @@ async function rotateLauncherGameLink(accountId) {
     if (!existing) return null;
     const normalized = normalizeAccount(existing);
     previousKey = String(normalized.key || "");
-    bindingRemoved = Boolean(normalized.launcherDevice);
-    delete normalized.launcherDevice;
+    if (!revoke) {
+      bindingRemoved = Boolean(normalized.launcherDevice);
+      delete normalized.launcherDevice;
+    }
     normalized.key = nextKey;
     normalized.updatedAt = new Date().toISOString();
     store.accounts[String(playerId)] = normalized;
@@ -14843,7 +14880,7 @@ async function handleHttpRequest(req, res) {
     return;
   }
   const url = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
-  const websiteAccountRoute = url.pathname.match(/^\/internal\/site-account\/(login|session|logout|game-link|launcher-hardware|launcher-game|launcher-telegram-status)$/);
+  const websiteAccountRoute = url.pathname.match(/^\/internal\/site-account\/(login|session|logout|game-link|launcher-hardware|launcher-game|launcher-telegram-status|launcher-security)$/);
   if (websiteAccountRoute) {
     if (!websiteAccount || req.method !== 'POST' || !safeTokenEquals(req.headers['x-site-registration-token'], websiteRegistrationToken)) {
       sendJson(res, { error: 'not_found' }, 404);
@@ -15209,8 +15246,9 @@ async function handleHttpRequest(req, res) {
         loginLink: loginLink(rotated.account, requestOrigin)
       });
     } catch (error) {
-      const status = serviceErrorStatus(error);
-      sendJson(res, { ok: false, error: status === 503 ? "service_unavailable" : (error.message || "game_link_reset_failed") }, status);
+      const reason = securityPolicyError(error);
+      const status = reason ? 403 : serviceErrorStatus(error);
+      sendJson(res, { ok: false, error: reason || (status === 503 ? "service_unavailable" : "game_link_reset_failed") }, status);
     }
     return;
   }

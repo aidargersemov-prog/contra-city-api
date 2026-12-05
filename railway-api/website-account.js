@@ -1,5 +1,6 @@
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
+import { isRevokedGameKey, websiteSecurityAdmin } from './website-security.js';
 
 const deriveKey = promisify(scrypt);
 const launcherAdminEmail = 'rodrigobratk@gmail.com';
@@ -14,7 +15,7 @@ function playerProfile(player) {
   return { nickname: player.name_pending ? 'None' : player.name, level: player.level, balance: player.money };
 }
 
-export function createWebsiteAccount(pool, { loginLink, activePlayerBan, launcherGame, launcherTelegramCheck } = {}) {
+export function createWebsiteAccount(pool, { loginLink, activePlayerBan, launcherGame, launcherTelegramCheck, keyActions } = {}) {
   async function login(body) {
     const email = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : '';
     const password = body?.password;
@@ -77,7 +78,7 @@ export function createWebsiteAccount(pool, { loginLink, activePlayerBan, launche
     );
     const player = result.rows[0];
     if (!player || !player.cckey) return [401, { error: 'login_required' }];
-    if (await activePlayerBan(player.id)) return [403, { error: 'game_access_denied' }];
+    if (isRevokedGameKey(player.cckey) || await activePlayerBan(player.id)) return [403, { error: 'game_access_denied' }];
 
     return [200, { loginLink: loginLink({ id: player.id, key: player.cckey }) }];
   }
@@ -108,17 +109,20 @@ export function createWebsiteAccount(pool, { loginLink, activePlayerBan, launche
     }
     if (Object.hasOwn(body, 'required')) {
       if (typeof body.required !== 'boolean') return [400, { error: 'invalid_policy' }];
-      const result = await pool.query(
-        `INSERT INTO website_launcher_device_policy (singleton, required, updated_by)
-         VALUES (TRUE, $1, $2) ON CONFLICT (singleton) DO UPDATE
-         SET required = EXCLUDED.required, updated_by = EXCLUDED.updated_by, updated_at = now()
-         RETURNING required`,
-        [body.required, actor.id]
-      );
-      console.info('[website-launcher] device policy updated by player=' + actor.id + ' required=' + result.rows[0].required);
-      return [200, { required: result.rows[0].required }];
+      const [status, result] = await websiteSecurityAdmin(pool,
+        { action: 'policy', field: 'required', value: body.required }, actor, keyActions);
+      return status === 200 ? [200, { required: result.policy.required }] : [status, result];
     }
     return [200, { required: await devicePolicy() }];
+  }
+
+  async function launcherSecurity(body) {
+    const actor = await launcherActor(body);
+    if (!actor) return [401, { error: 'login_required' }];
+    if (actor.email !== launcherAdminEmail || await activePlayerBan(actor.id)) {
+      return [403, { error: 'forbidden' }];
+    }
+    return websiteSecurityAdmin(pool, body, actor, keyActions);
   }
 
   async function prepareLauncherGame(body, req) {
@@ -130,9 +134,11 @@ export function createWebsiteAccount(pool, { loginLink, activePlayerBan, launche
   async function readLauncherTelegramStatus(body, req) {
     const actor = await launcherActor(body);
     if (!actor) return [401, { error: 'login_required' }];
+    if (isRevokedGameKey(actor.cckey)) return [403, { error: 'game_access_denied' }];
     return launcherTelegramCheck({ id: actor.id, key: actor.cckey }, req);
   }
 
   return { login, session, logout, 'game-link': gameLink, 'launcher-hardware': launcherHardware,
-    'launcher-game': prepareLauncherGame, 'launcher-telegram-status': readLauncherTelegramStatus };
+    'launcher-game': prepareLauncherGame, 'launcher-telegram-status': readLauncherTelegramStatus,
+    'launcher-security': launcherSecurity };
 }

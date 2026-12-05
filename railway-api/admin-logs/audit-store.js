@@ -8,7 +8,7 @@ const SUSPICION_RULES = Object.freeze({
   admin_action: { minutes: 10, count: 10 }
 });
 
-const ADMIN_AUDIT_SOURCES = new Set(["admin_panel", "telegram_admin", "legacy_admin_token"]);
+const ADMIN_AUDIT_SOURCES = new Set(["admin_panel", "telegram_admin", "legacy_admin_token", "website_admin"]);
 const ACCOUNT_AUDIT_TYPES = new Set([
   "player_login", "player_logout", "account_auth", "game_account_created", "game_link_created"
 ]);
