@@ -14,13 +14,18 @@ function playerProfile(player) {
   return { nickname: player.name_pending ? 'None' : player.name, level: player.level, balance: player.money };
 }
 
-export function createWebsiteAccount(pool, { loginLink, activePlayerBan, launcherGame } = {}) {
-  async function login(body) {
+export function createWebsiteAccount(pool, { loginLink, activePlayerBan, launcherGame, recordLogin } = {}) {
+  async function rejectedLogin(req) {
+    await recordLogin?.(req, null);
+    return [401, { error: 'invalid_credentials' }];
+  }
+
+  async function login(body, req) {
     const email = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : '';
     const password = body?.password;
     if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
         typeof password !== 'string' || !password.length || password.length > 128) {
-      return [401, { error: 'invalid_credentials' }];
+      return rejectedLogin(req);
     }
 
     const result = await pool.query(
@@ -33,7 +38,7 @@ export function createWebsiteAccount(pool, { loginLink, activePlayerBan, launche
     const stored = player?.password_hash?.match(/^([a-f0-9]{32}):([a-f0-9]{128})$/);
     const actual = await deriveKey(password, stored?.[1] ?? '0'.repeat(32), 64);
     const expected = stored ? Buffer.from(stored[2], 'hex') : Buffer.alloc(64);
-    if (!timingSafeEqual(actual, expected) || !stored) return [401, { error: 'invalid_credentials' }];
+    if (!timingSafeEqual(actual, expected) || !stored) return rejectedLogin(req);
 
     const token = randomBytes(32).toString('base64url');
     await pool.query('DELETE FROM website_account_sessions WHERE expires_at <= now()');
@@ -41,6 +46,7 @@ export function createWebsiteAccount(pool, { loginLink, activePlayerBan, launche
       "INSERT INTO website_account_sessions (token_hash, player_id, expires_at) VALUES ($1, $2, now() + $3 * interval '1 second')",
       [tokenHash(token), player.id, sessionSeconds]
     );
+    await recordLogin?.(req, player);
     return [200, { token, maxAge: sessionSeconds, profile: { ...playerProfile(player), launcherAdmin: player.email === launcherAdminEmail } }];
   }
 

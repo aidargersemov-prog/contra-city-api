@@ -30,7 +30,7 @@ import {
 } from "./case-loot.js";
 
 const PORT = Number(process.env.PORT || 3000);
-const API_BUILD_ID = "railway-api-2026-12-05-admin-ip-audit";
+const API_BUILD_ID = "railway-api-2026-12-05-website-login-audit";
 const WORKSHOP_ENABLED = false;
 const ENHANCERS_ENABLED = false;
 const CREATE_CODE = process.env.CREATE_CODE || "";
@@ -172,6 +172,9 @@ const GAME_LOGIN_DEDUPE_TTL_MS = Math.max(60000, Number(process.env.GAME_LOGIN_D
 const playerBanCache = new Map();
 const PLAYER_BAN_CACHE_TTL_MS = Math.max(1000, Number(process.env.PLAYER_BAN_CACHE_TTL_MS || 15000));
 const requestAuditContext = new AsyncLocalStorage();
+const websiteLoginAuditFailures = new Map();
+const WEBSITE_LOGIN_AUDIT_FAILURE_WINDOW_MS = 15 * 60 * 1000;
+const WEBSITE_LOGIN_AUDIT_FAILURE_BUCKET_CAP = 4096;
 
 function currentAuditContext() {
   return requestAuditContext.getStore() || {};
@@ -200,11 +203,11 @@ function adminAuditNetwork(req) {
   return ip ? { ip, source: "cloudfront" } : auditNetworkInfo(req);
 }
 
-async function recordPlayerAccess(account, req, kind, source) {
+async function recordPlayerAccess(account, req, kind, source, access = {}) {
   if (!pgPool || !account?.id) return;
-  const network = auditRequestNetwork(req);
+  const network = access.network || auditRequestNetwork(req);
   const ipAddress = network.ip;
-  const geo = { ...requestGeo(req), ip: ipAddress, source: network.source };
+  const geo = { ...(access.geo || requestGeo(req)), ip: ipAddress, source: network.source };
   const device = String(req.headers["user-agent"] || "").slice(0, 300);
   try {
     const previousResult = await pgPool.query(
@@ -225,7 +228,7 @@ async function recordPlayerAccess(account, req, kind, source) {
       category: "session",
       severity: kind !== "logout" && (countryChanged || deviceChanged) ? "notice" : "info",
       suspicious: kind !== "logout" && (countryChanged || deviceChanged),
-      description: kind === "logout" ? "Игрок вышел" : "Игрок вошёл",
+      description: access.description || (kind === "logout" ? "Игрок вышел" : "Игрок вошёл"),
       source,
       ipAddress,
       device,
@@ -242,6 +245,46 @@ async function recordPlayerAccess(account, req, kind, source) {
     });
   } catch (error) {
     console.error(`[admin-logs] player access audit failed player=${account.id} kind=${kind}`, error);
+  }
+}
+
+async function recordWebsiteLogin(req, account) {
+  // Called only by the token-protected website account routes.
+  const ip = auditClientAddress(req.headers["x-site-launcher-ip"]);
+  const network = { ip, source: ip ? "website_proxy" : "unknown" };
+  const client = req.headers["x-site-account-client"];
+  const source = client === "launcher" ? "launcher_account" : "website_account";
+  if (account) {
+    await recordPlayerAccess(account, req, "login", source, {
+      network,
+      geo: {},
+      description: client === "launcher" ? "Вход в аккаунт через лаунчер" : "Вход в личный кабинет"
+    });
+    return;
+  }
+
+  const key = ip || "unknown";
+  const now = Date.now();
+  if ((websiteLoginAuditFailures.get(key) ?? 0) > now - WEBSITE_LOGIN_AUDIT_FAILURE_WINDOW_MS) return;
+  websiteLoginAuditFailures.delete(key);
+  if (websiteLoginAuditFailures.size >= WEBSITE_LOGIN_AUDIT_FAILURE_BUCKET_CAP) {
+    websiteLoginAuditFailures.delete(websiteLoginAuditFailures.keys().next().value);
+  }
+  websiteLoginAuditFailures.set(key, now);
+  try {
+    await writeAuditEvent(pgPool, {
+      eventType: "account_login_failed",
+      category: "security",
+      description: client === "launcher" ? "Неудачный вход в аккаунт через лаунчер" : "Неудачный вход в личный кабинет",
+      source,
+      ipAddress: ip,
+      device: client === "website" || client === "launcher" ? req.headers["user-agent"] : "",
+      geo: { source: network.source },
+      metadata: { ipSource: network.source, status: 401 }
+    });
+  } catch (error) {
+    if (websiteLoginAuditFailures.get(key) === now) websiteLoginAuditFailures.delete(key);
+    console.error("[admin-logs] website login audit failed", error.code || error.name);
   }
 }
 
@@ -3495,7 +3538,7 @@ async function savePostgresStore(nextStore, beforeCommit) {
 let store = await initStore();
 const websiteRegistrationToken = process.env.SITE_REGISTRATION_TOKEN;
 const websiteAccount = pgPool && websiteRegistrationToken
-  ? createWebsiteAccount(pgPool, { loginLink, activePlayerBan, launcherGame: prepareWebsiteLauncherGame })
+  ? createWebsiteAccount(pgPool, { loginLink, activePlayerBan, launcherGame: prepareWebsiteLauncherGame, recordLogin: recordWebsiteLogin })
   : null;
 const websiteRegistration = pgPool && websiteRegistrationToken && process.env.BREVO_API_KEY && process.env.BREVO_SENDER_EMAIL
   ? createWebsiteRegistration({
