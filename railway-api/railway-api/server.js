@@ -29,8 +29,6 @@ const PORT = Number(process.env.PORT || 3000);
 const API_BUILD_ID = "railway-api-2026-10-27-shipconteyner-map-v190";
 const WORKSHOP_ENABLED = false;
 const ENHANCERS_ENABLED = false;
-const CREATE_CODE = process.env.CREATE_CODE || "";
-const CREATE_BATCH_MAX = 100;
 const DEFAULT_KEY = process.env.DEFAULT_KEY || "contra-revive-key";
 const DATA_PATH = process.env.DATA_PATH || path.join(process.cwd(), "data", "accounts.json");
 const API_DIR = path.dirname(fileURLToPath(import.meta.url));
@@ -367,7 +365,6 @@ function allowPlayerFacingOrigin(req, pathname) {
 }
 
 function requestRatePolicy(pathname) {
-  if (pathname === "/create") return { windowMs: 10 * 60 * 1000, limit: 10 };
   if (pathname === "/battle-pass/case/open" || pathname === "/battle-pass/case/resolve") {
     return { windowMs: 60000, limit: 120 };
   }
@@ -2620,44 +2617,8 @@ function cleanName(value) {
   return name || "ContraCity";
 }
 
-function nextAccountId() {
-  const ids = Object.keys(store?.accounts || {})
-    .map((id) => Number(id))
-    .filter((id) => Number.isInteger(id) && id > 0);
-  return (ids.length ? Math.max(...ids) : 0) + 1;
-}
-
 function newAccountKey(id) {
   return `${DEFAULT_KEY}-${id}-${crypto.randomUUID()}`.slice(0, 128);
-}
-
-async function createNewAccounts(name, count) {
-  const total = Number(count);
-  if (!Number.isSafeInteger(total) || total < 1 || total > CREATE_BATCH_MAX) {
-    throw new RangeError(`account batch size must be between 1 and ${CREATE_BATCH_MAX}`);
-  }
-
-  const accounts = [];
-  try {
-    // Allocate the whole batch synchronously so concurrent HTTP requests cannot
-    // receive the same IDs. Persist once: saveStore writes one atomic Postgres
-    // snapshot instead of rewriting it for every generated tester account.
-    for (let index = 0; index < total; index += 1) {
-      const id = nextAccountId();
-      const account = starterAccount(name, id, newAccountKey(id));
-      account.namePending = true;
-      store.accounts[String(id)] = account;
-      accounts.push(account);
-    }
-
-    await saveStore(store);
-    return accounts;
-  } catch (error) {
-    for (const account of accounts) {
-      delete store.accounts[String(account.id)];
-    }
-    throw error;
-  }
 }
 
 function ensureStoreDir() {
@@ -13787,74 +13748,6 @@ function sendHtml(res, html, status = 200, headers = {}) {
   res.end(html);
 }
 
-async function createAccountPage(url, requestOrigin = null) {
-  const code = url.searchParams.get("code") || "";
-  const submitted = url.searchParams.has("name") || url.searchParams.has("count");
-  const name = cleanName(url.searchParams.get("name") || "");
-  const requestedCount = Number(url.searchParams.get("count") || 1);
-  if (code && !safeTokenEquals(code, CREATE_CODE)) {
-    return {
-      status: 403,
-      html: "<h1>\u041a\u043e\u0434 \u043d\u0435\u0432\u0435\u0440\u043d\u044b\u0439</h1><p>\u041f\u0440\u043e\u0432\u0435\u0440\u044c\u0442\u0435 \u043a\u043e\u0434 \u0441\u043e\u0437\u0434\u0430\u043d\u0438\u044f \u0430\u043a\u043a\u0430\u0443\u043d\u0442\u0430.</p>"
-    };
-  }
-
-  if (safeTokenEquals(code, CREATE_CODE) && submitted) {
-    if (!Number.isSafeInteger(requestedCount) || requestedCount < 1 || requestedCount > CREATE_BATCH_MAX) {
-      return {
-        status: 400,
-        html: `<h1>\u041d\u0435\u0432\u0435\u0440\u043d\u043e\u0435 \u043a\u043e\u043b\u0438\u0447\u0435\u0441\u0442\u0432\u043e</h1><p>\u0423\u043a\u0430\u0436\u0438\u0442\u0435 \u0446\u0435\u043b\u043e\u0435 \u0447\u0438\u0441\u043b\u043e \u043e\u0442 1 \u0434\u043e ${CREATE_BATCH_MAX}.</p>`
-      };
-    }
-
-    let accounts;
-    try {
-      accounts = await createNewAccounts(name, requestedCount);
-    } catch (error) {
-      console.error(`[game-link] batch create failed count=${requestedCount}`, error);
-      return {
-        status: 500,
-        html: "<h1>\u0410\u043a\u043a\u0430\u0443\u043d\u0442\u044b \u043d\u0435 \u0441\u043e\u0437\u0434\u0430\u043d\u044b</h1><p>\u041f\u0430\u043a\u0435\u0442\u043d\u0430\u044f \u0437\u0430\u043f\u0438\u0441\u044c \u0432 \u0431\u0430\u0437\u0443 \u043d\u0435 \u043f\u0440\u043e\u0448\u043b\u0430. \u041f\u0440\u043e\u0432\u0435\u0440\u044c\u0442\u0435 \u043b\u043e\u0433 API.</p>"
-      };
-    }
-
-    const created = accounts.map((account) => ({
-      account,
-      session: sessionPayload(account, requestOrigin)
-    }));
-    const firstId = accounts[0]?.id || 0;
-    const lastId = accounts[accounts.length - 1]?.id || 0;
-    console.log(`[game-link] batch created count=${accounts.length} ids=${firstId}-${lastId}`);
-    const links = created.map(({ session }) => session.loginLink).join("\n");
-    const rows = created.map(({ account, session }, index) =>
-      `<li><b>${index + 1}. #${account.id}</b> \u2014 <a href="${escapeHtml(session.loginLink)}">${escapeHtml(session.loginLink)}</a></li>`
-    ).join("\n");
-    return {
-      status: 200,
-      html: `<main style="font:16px/1.45 system-ui,sans-serif;max-width:1100px;margin:32px auto;padding:0 20px">
-<h1>\u0421\u043e\u0437\u0434\u0430\u043d\u043e \u0430\u043a\u043a\u0430\u0443\u043d\u0442\u043e\u0432: ${accounts.length}</h1>
-<p>\u0412\u0441\u0435 \u0438\u0433\u0440\u043e\u0432\u044b\u0435 \u0441\u0441\u044b\u043b\u043a\u0438 \u043f\u043e \u043e\u0434\u043d\u043e\u0439 \u043d\u0430 \u0441\u0442\u0440\u043e\u043a\u0435. \u041a\u043b\u0438\u043a\u043d\u0438\u0442\u0435 \u0432 \u043f\u043e\u043b\u0435, \u043d\u0430\u0436\u043c\u0438\u0442\u0435 Ctrl+A, \u0437\u0430\u0442\u0435\u043c Ctrl+C.</p>
-<textarea readonly rows="${Math.min(30, Math.max(4, accounts.length))}" style="box-sizing:border-box;width:100%;font:13px/1.5 ui-monospace,monospace;padding:12px">${escapeHtml(links)}</textarea>
-<ol style="padding-left:24px;overflow-wrap:anywhere">${rows}</ol>
-<p><a href="/create?code=${encodeURIComponent(code)}">\u0421\u043e\u0437\u0434\u0430\u0442\u044c \u0435\u0449\u0451 \u043e\u0434\u0438\u043d \u043f\u0430\u043a\u0435\u0442</a></p>
-</main>`
-    };
-  }
-
-  return {
-    status: 200,
-    html: `<main style="font:16px/1.45 system-ui,sans-serif;max-width:680px;margin:32px auto;padding:0 20px">
-<h1>\u0421\u043e\u0437\u0434\u0430\u043d\u0438\u0435 \u0430\u043a\u043a\u0430\u0443\u043d\u0442\u043e\u0432 Contra City</h1>
-<form method="GET" action="/create">
-  <label>\u041a\u043e\u0434<br><input name="code" value="${escapeHtml(code)}" required style="box-sizing:border-box;width:100%;padding:8px"></label><br><br>
-  <label>\u0421\u0442\u0430\u0440\u0442\u043e\u0432\u044b\u0439 \u043d\u0438\u043a<br><input name="name" value="ContraCity" maxlength="24" required style="box-sizing:border-box;width:100%;padding:8px"></label><br><br>
-  <label>\u0421\u043a\u043e\u043b\u044c\u043a\u043e \u0441\u0441\u044b\u043b\u043e\u043a \u0441\u043e\u0437\u0434\u0430\u0442\u044c (1\u2013${CREATE_BATCH_MAX})<br><input type="number" name="count" value="1" min="1" max="${CREATE_BATCH_MAX}" step="1" required style="box-sizing:border-box;width:100%;padding:8px"></label><br><br>
-  <button type="submit" style="padding:10px 18px">\u0421\u043e\u0437\u0434\u0430\u0442\u044c \u0441\u0441\u044b\u043b\u043a\u0438</button>
-</form>
-</main>`
-  };
-}
-
 function escapeHtml(value) {
   return String(value)
     .replaceAll("&", "&amp;")
@@ -14812,7 +14705,6 @@ async function handleHttpRequest(req, res) {
       `<h1>Contra City legacy API</h1>
 <p>API работает.</p>
 <p>Хранилище: <b>${pgPool ? "PostgreSQL" : "JSON fallback"}</b></p>
-<p>Создать/сбросить аккаунт: <a href="/create?code=${encodeURIComponent(CREATE_CODE)}">/create</a></p>
 <p>Текущий аккаунт: ${escapeHtml(account.name)}, уровень ${account.level}, монеты ${account.money}</p>
 <p>Ссылка для входа: <code>${escapeHtml(link)}</code></p>`
     );
@@ -15323,12 +15215,6 @@ async function handleHttpRequest(req, res) {
     return;
   }
 
-  if (url.pathname === "/create") {
-    const result = await createAccountPage(url, requestOrigin);
-    sendHtml(res, result.html, result.status);
-    return;
-  }
-
   if (url.pathname === "/battle-pass/case/open") {
     if (req.method !== "POST") {
       sendJson(res, { ok: false, error: "method_not_allowed" }, 405);
@@ -15744,8 +15630,6 @@ server.listen(PORT, () => {
   if (!CLOUDFRONT_ORIGIN_SECRET) console.warn(`[security] CLOUDFRONT_ORIGIN_SECRET is missing; origin guard mode=${ORIGIN_GUARD_MODE}`);
   console.log(`[security] originGuard=${ORIGIN_GUARD_MODE} viewerIp=cloudfront-viewer-address rateBuckets=${RATE_LIMIT_BUCKET_CAP} connections=${MAX_HTTP_CONNECTIONS} inFlight=${MAX_HTTP_IN_FLIGHT}/ip${MAX_HTTP_IN_FLIGHT_PER_IP} pgPool=${POSTGRES_POOL_MAX} pgQueryTimeout=${POSTGRES_QUERY_TIMEOUT_MS}ms pgQueue=${POSTGRES_MUTATION_QUEUE_MAX}`);
   if (!ADMIN_API_TOKEN) console.warn("[security] ADMIN_API_TOKEN is missing; /db is disabled");
-  if (!CREATE_CODE) console.warn("[security] CREATE_CODE is not set; /create account creation is disabled.");
-  if (CREATE_CODE === "CONTRA-REVIVE-2026") console.warn("[security] CREATE_CODE still uses the public fallback; rotate it");
   if (DEFAULT_KEY === "contra-revive-key") console.warn("[security] DEFAULT_KEY still uses the public fallback; rotate it");
 });
 const telegramDailyTimer = setInterval(() => {
