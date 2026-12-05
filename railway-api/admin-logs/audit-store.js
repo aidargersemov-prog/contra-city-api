@@ -3,14 +3,21 @@ import crypto from "node:crypto";
 export const ADMIN_ROLES = Object.freeze(["owner", "head_admin", "admin", "moderator", "viewer"]);
 
 const SUSPICION_RULES = Object.freeze({
-  purchase: { minutes: 5, count: 8 },
-  weapon_upgrade: { minutes: 10, count: 5 },
-  achievement_complete: { minutes: 10, count: 8 },
   balance_change: { minutes: 10, count: 6 },
   inventory_change: { minutes: 10, count: 10 },
-  clan_treasury_deposit: { minutes: 10, count: 6 },
   admin_action: { minutes: 10, count: 10 }
 });
+
+const ADMIN_AUDIT_SOURCES = new Set(["admin_panel", "telegram_admin", "legacy_admin_token"]);
+const ACCOUNT_AUDIT_TYPES = new Set([
+  "player_login", "player_logout", "account_auth", "game_account_created", "game_link_created"
+]);
+
+function shouldWriteAuditEvent({ source, category, eventType }) {
+  return ADMIN_AUDIT_SOURCES.has(source) ||
+    category === "security" || category === "moderation" ||
+    ACCOUNT_AUDIT_TYPES.has(eventType);
+}
 
 function asJson(value) {
   if (value === undefined) return null;
@@ -84,6 +91,8 @@ export async function writeAuditEvent(db, rawEvent = {}) {
     metadata: rawEvent.metadata && typeof rawEvent.metadata === "object" ? rawEvent.metadata : {}
   };
 
+  if (!shouldWriteAuditEvent(event)) return null;
+
   if (!event.suspicious) event.suspicious = await automaticSuspicion(db, event);
   if (event.eventType === "balance_change") {
     const before = Number(event.oldValue?.balance ?? event.oldValue ?? 0);
@@ -94,7 +103,8 @@ export async function writeAuditEvent(db, rawEvent = {}) {
     }
   }
 
-  if (event.playerId && !["admin_panel", "legacy_admin_token", "history_backfill"].includes(event.source)) {
+  if (event.playerId && event.category !== "session" && event.category !== "account" &&
+      !ADMIN_AUDIT_SOURCES.has(event.source) && event.source !== "history_backfill") {
     await touchPlayerActivity(db, {
       playerId: event.playerId,
       kind: "seen",
@@ -177,7 +187,12 @@ export async function touchPlayerActivity(db, rawActivity = {}) {
        last_device = CASE WHEN $4 <> '' THEN $4 ELSE player_activity.last_device END,
        last_source = CASE WHEN $5 <> '' THEN $5 ELSE player_activity.last_source END,
        last_geo = CASE WHEN $6::jsonb <> '{}'::jsonb THEN $6::jsonb ELSE player_activity.last_geo END,
-       updated_at = now()`,
+       updated_at = now()
+     WHERE $2 <> 'seen'
+        OR player_activity.last_seen_at IS NULL
+        OR player_activity.last_seen_at <= now() - interval '1 minute'
+        OR ($3 <> '' AND player_activity.last_ip_address IS DISTINCT FROM $3)
+        OR ($4 <> '' AND player_activity.last_device IS DISTINCT FROM $4)`,
     [
       playerId,
       kind,

@@ -30,7 +30,7 @@ import {
 } from "./case-loot.js";
 
 const PORT = Number(process.env.PORT || 3000);
-const API_BUILD_ID = "railway-api-2026-12-05-tauri-launcher-device";
+const API_BUILD_ID = "railway-api-2026-12-05-focused-audit";
 const WORKSHOP_ENABLED = false;
 const ENHANCERS_ENABLED = false;
 const CREATE_CODE = process.env.CREATE_CODE || "";
@@ -2693,7 +2693,7 @@ function newAccountKey(id) {
   return `${DEFAULT_KEY}-${id}-${crypto.randomUUID()}`.slice(0, 128);
 }
 
-async function createNewAccounts(name, count) {
+async function createNewAccounts(name, count, req) {
   const total = Number(count);
   if (!Number.isSafeInteger(total) || total < 1 || total > CREATE_BATCH_MAX) {
     throw new RangeError(`account batch size must be between 1 and ${CREATE_BATCH_MAX}`);
@@ -2712,7 +2712,23 @@ async function createNewAccounts(name, count) {
       accounts.push(account);
     }
 
-    await saveStore(store);
+    const network = auditRequestNetwork(req);
+    const device = String(req.headers["user-agent"] || "").slice(0, 300);
+    await saveStore(store, async (client) => {
+      for (const account of accounts) {
+        await writeAuditEvent(client, {
+          playerId: account.id,
+          eventType: "game_link_created",
+          category: "account",
+          description: "Создан игровой аккаунт и выдана ссылка",
+          source: "legacy_account_create",
+          ipAddress: network.ip,
+          device,
+          geo: { ...requestGeo(req), source: network.source },
+          metadata: { batchSize: total }
+        });
+      }
+    });
     return accounts;
   } catch (error) {
     for (const account of accounts) {
@@ -2738,10 +2754,11 @@ function loadStore() {
   return normalizeStore({ accounts: {} });
 }
 
-function saveStore(store) {
+function saveStore(store, beforeCommit) {
   if (pgPool) {
-    pgSaveChain = pgSaveChain.then(() => savePostgresStore(clone(store)));
-    return pgSaveChain;
+    const run = pgSaveChain.then(() => savePostgresStore(clone(store), beforeCommit));
+    pgSaveChain = run.catch(() => {});
+    return run;
   }
 
   ensureStoreDir();
@@ -3194,7 +3211,7 @@ async function initStore() {
   return normalizeStore({ accounts: {} });
 }
 
-async function savePostgresStore(nextStore) {
+async function savePostgresStore(nextStore, beforeCommit) {
   const client = await pgPool.connect();
   try {
     nextStore = normalizeStore(nextStore);
@@ -3452,6 +3469,7 @@ async function savePostgresStore(nextStore) {
     }
 
     await syncPostgresCatalog(client);
+    await beforeCommit?.(client);
 
     await client.query("COMMIT");
   } catch (error) {
@@ -3461,6 +3479,7 @@ async function savePostgresStore(nextStore) {
     } catch {
       // Ignore rollback errors after a failed connection.
     }
+    if (beforeCommit) throw error;
   } finally {
     client.release();
   }
@@ -13941,7 +13960,7 @@ function sendHtml(res, html, status = 200, headers = {}) {
   res.end(html);
 }
 
-async function createAccountPage(url, requestOrigin = null) {
+async function createAccountPage(url, req, requestOrigin = null) {
   const code = url.searchParams.get("code") || "";
   const submitted = url.searchParams.has("name") || url.searchParams.has("count");
   const name = cleanName(url.searchParams.get("name") || "");
@@ -13963,7 +13982,7 @@ async function createAccountPage(url, requestOrigin = null) {
 
     let accounts;
     try {
-      accounts = await createNewAccounts(name, requestedCount);
+      accounts = await createNewAccounts(name, requestedCount, req);
     } catch (error) {
       console.error(`[game-link] batch create failed count=${requestedCount}`, error);
       return {
@@ -15512,7 +15531,7 @@ async function handleHttpRequest(req, res) {
   }
 
   if (url.pathname === "/create") {
-    const result = await createAccountPage(url, requestOrigin);
+    const result = await createAccountPage(url, req, requestOrigin);
     sendHtml(res, result.html, result.status);
     return;
   }

@@ -1,6 +1,7 @@
 import { createHmac, randomBytes, randomInt, randomUUID, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import { sendRegistrationEmail } from './registration-email.js';
+import { writeAuditEvent } from './admin-logs/audit-store.js';
 
 const deriveKey = promisify(scrypt);
 
@@ -80,6 +81,13 @@ export function createWebsiteRegistration({ pool, secret, reserveAccount }) {
         "UPDATE website_registrations SET player_id = $1, verified_at = now(), code_hash = '' WHERE challenge_id = $2",
         [account.id, challenge]
       );
+      await writeAuditEvent(client, {
+        playerId: account.id,
+        eventType: 'game_account_created',
+        category: 'account',
+        description: 'Создан игровой аккаунт после подтверждения почты',
+        source: 'website_registration'
+      });
       await client.query('COMMIT');
       reserved.publish();
       return [201, { nickname: 'None' }];
