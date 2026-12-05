@@ -30,7 +30,7 @@ import {
 } from "./case-loot.js";
 
 const PORT = Number(process.env.PORT || 3000);
-const API_BUILD_ID = "railway-api-2026-12-05-focused-audit";
+const API_BUILD_ID = "railway-api-2026-12-05-admin-ip-audit";
 const WORKSHOP_ENABLED = false;
 const ENHANCERS_ENABLED = false;
 const CREATE_CODE = process.env.CREATE_CODE || "";
@@ -193,6 +193,11 @@ function auditRequestNetwork(req) {
   const cloudFront = auditClientAddress(cloudFrontViewerIp(req));
   return cloudFront ? { ip: cloudFront, source: "cloudfront" } : auditNetworkInfo(req,
     Boolean(process.env.RAILWAY_ENVIRONMENT_ID), [WARSAW_BATTLE_HOST, BATTLE_HOST, "13.62.98.107"].filter(Boolean));
+}
+
+function adminAuditNetwork(req) {
+  const ip = auditClientAddress(cloudFrontViewerIp(req));
+  return ip ? { ip, source: "cloudfront" } : auditNetworkInfo(req);
 }
 
 async function recordPlayerAccess(account, req, kind, source) {
@@ -475,9 +480,11 @@ function allowTelegramIdentityRequest(req, telegramUserId, action, {
 
 function allowHttpRequest(req, url) {
   const now = Date.now();
-  const pathname = url.pathname;
+  const adminLogin = /^\/admin\/logs\/auth\/login\/*$/.test(url.pathname);
+  const pathname = adminLogin ? "/admin/logs/auth/login" : url.pathname;
   const policy = requestRatePolicy(pathname);
-  if (!boundedRateBucket(`ip:${requestClientIp(req)}|${pathname}`, policy, now)) return false;
+  const ip = (adminLogin && adminAuditNetwork(req).ip) || requestClientIp(req);
+  if (!boundedRateBucket(`ip:${ip}|${pathname}`, policy, now)) return false;
   const identities = requestRateIdentities(req, url);
   if (identities.account && !allowRequestIdentityBucket(req, `account:${identities.account}`, { windowMs: RATE_LIMIT_WINDOW_MS, limit: ACCOUNT_RATE_LIMIT_REQUESTS }, now)) return false;
   if (identities.session && !allowRequestIdentityBucket(req, `session:${identities.session}`, { windowMs: RATE_LIMIT_WINDOW_MS, limit: SESSION_RATE_LIMIT_REQUESTS }, now)) return false;
@@ -3522,7 +3529,7 @@ if (pgPool && TELEGRAM_LINK_API_TOKEN) {
 const adminLogsApi = createAdminLogsApi({
   getPool: () => pgPool,
   readJsonBody,
-  requestIp: (req) => auditRequestNetwork(req).ip,
+  requestNetwork: adminAuditNetwork,
   requestGeo,
   onPlayerChanged: async (playerId) => {
     if (!pgPool) return;

@@ -171,8 +171,19 @@ function requirePermission(res, headers, admin, permission) {
   return true;
 }
 
-function loginBucketKey(req, requestIp) {
-  return cleanText(requestIp?.(req) || req.socket?.remoteAddress || "unknown", 128);
+function adminLoginNetwork(req, requestNetwork, requestGeo) {
+  const network = requestNetwork?.(req);
+  const ipAddress = cleanText(network?.ip, 128);
+  const ipSource = ipAddress ? network.source : "unknown";
+  const requestId = req.headers["x-railway-request-id"];
+  const railwayRequestId = ipSource === "railway_edge" &&
+    typeof requestId === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(requestId) ? requestId : "";
+  return {
+    key: ipAddress || cleanText(req.socket?.remoteAddress, 128) || "unknown",
+    ipAddress,
+    geo: { ...requestGeo?.(req), source: ipSource },
+    metadata: { ipSource, ...(railwayRequestId ? { railwayRequestId } : {}) }
+  };
 }
 
 function loginBlocked(key) {
@@ -558,7 +569,7 @@ async function manualAction(pool, admin, body, onPlayerChanged) {
   }
 }
 
-export function createAdminLogsApi({ getPool, readJsonBody, requestIp, requestGeo, onPlayerChanged } = {}) {
+export function createAdminLogsApi({ getPool, readJsonBody, requestNetwork, requestGeo, onPlayerChanged } = {}) {
   return {
     async initialize() {
       const pool = getPool?.();
@@ -587,7 +598,7 @@ export function createAdminLogsApi({ getPool, readJsonBody, requestIp, requestGe
       try {
         const path = url.pathname.replace(/\/+$/, "") || "/admin/logs";
         if (path === "/admin/logs/auth/login" && req.method === "POST") {
-          const key = loginBucketKey(req, requestIp);
+          const { key, ipAddress, geo, metadata } = adminLoginNetwork(req, requestNetwork, requestGeo);
           if (loginBlocked(key)) {
             sendJson(res, { ok: false, error: "login_rate_limited" }, 429, cors.headers);
             return true;
@@ -606,10 +617,10 @@ export function createAdminLogsApi({ getPool, readJsonBody, requestIp, requestGe
                 suspicious: true,
                 description: `Многократные неуспешные попытки входа администратора: ${login || "unknown"}`,
                 source: "admin_panel",
-                ipAddress: cleanText(requestIp?.(req) || req.socket?.remoteAddress, 128),
+                ipAddress,
                 device: cleanText(req.headers["user-agent"], 300),
-                geo: requestGeo?.(req) || {},
-                metadata: { login, failureCount },
+                geo,
+                metadata: { ...metadata, login, failureCount },
               });
             }
             sendJson(res, { ok: false, error: "invalid_credentials" }, 401, cors.headers);
@@ -619,8 +630,6 @@ export function createAdminLogsApi({ getPool, readJsonBody, requestIp, requestGe
           const token = crypto.randomBytes(32).toString("base64url");
           const sessionId = crypto.randomUUID();
           const device = cleanText(req.headers["user-agent"], 300);
-          const ipAddress = cleanText(requestIp?.(req) || req.socket?.remoteAddress, 128);
-          const geo = requestGeo?.(req) || {};
           await pool.query(
             `INSERT INTO admin_sessions (id, admin_user_id, token_hash, ip_address, device, expires_at)
              VALUES ($1, $2, $3, $4, $5, now() + ($6::int * interval '1 hour'))`,
@@ -635,6 +644,7 @@ export function createAdminLogsApi({ getPool, readJsonBody, requestIp, requestGe
             ipAddress,
             device,
             geo,
+            metadata,
             adminUserId: admin.id
           });
           sendJson(res, { ok: true, token, expiresInSeconds: SESSION_TTL_HOURS * 3600, admin: publicAdmin(admin) }, 200, cors.headers);
