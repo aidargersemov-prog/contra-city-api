@@ -402,7 +402,7 @@ function requestRatePolicy(pathname) {
   // Both endpoints are called by the single battle VPS for all online players.
   // Keep the service token as the real authorization boundary and avoid throttling
   // legitimate aggregate battle/social traffic.
-  if (pathname === "/battle/event" || pathname === "/battle/security" || pathname === "/battle/social" || pathname === "/battle/clan-events" || pathname === "/battle/admin/action" || pathname === "/battle/expedition" || pathname === "/battle/developer-effects") {
+  if (pathname === "/battle/event" || pathname === "/battle/security" || pathname === "/battle/social" || pathname === "/battle/clan-events" || pathname === "/battle/admin/action" || pathname === "/battle/admin/active-bans" || pathname === "/battle/expedition" || pathname === "/battle/developer-effects") {
     return { windowMs: 60000, limit: BATTLE_RATE_LIMIT_REQUESTS };
   }
   if (pathname === "/launcher-session" || pathname === "/launcher-device/challenge" || pathname === "/session" || pathname === "/vk-login") {
@@ -4287,7 +4287,7 @@ async function accountFromLauncherDeviceBody(body, url = null) {
   const credentialUrl = new URL("https://launcher.local/launcher-state");
   credentialUrl.searchParams.set("ccid", credentials.id);
   credentialUrl.searchParams.set("cckey", credentials.key);
-  return accountFromRequest(credentialUrl);
+  return accountFromRequestUnchecked(credentialUrl);
 }
 
 async function loadLauncherDevice(accountId) {
@@ -15182,6 +15182,10 @@ async function handleHttpRequest(req, res) {
         sendJson(res, { result: false, error: "rate_limited" }, 429, { "retry-after": "60" });
         return;
       }
+      if (body.banNoticeSupport !== true && await activePlayerBan(account.id)) {
+        sendJson(res, { result: false, error: "account_banned" }, 403);
+        return;
+      }
       const device = await loadLauncherDevice(account.id);
       const deviceKeyId = normalizeLauncherDeviceKeyId(body?.deviceKeyId);
       if (!device || !deviceKeyId || device.deviceKeyId !== deviceKeyId) {
@@ -15337,6 +15341,12 @@ async function handleHttpRequest(req, res) {
       return;
     }
 
+    const ban = await activePlayerBan(account.id);
+    if (ban && body.banNoticeSupport !== true) {
+      sendJson(res, { result: false, error: "account_banned", news: launcherNewsPayload() }, 403, {}, { ascii: true });
+      return;
+    }
+
     let deviceAccess;
     try {
       deviceAccess = await verifyLauncherDeviceAccess(account, body, req);
@@ -15348,6 +15358,19 @@ async function handleHttpRequest(req, res) {
     }
     if (!deviceAccess.ok) {
       sendJson(res, { result: false, error: deviceAccess.error, news: launcherNewsPayload() }, deviceAccess.status || 403, {}, { ascii: true });
+      return;
+    }
+
+    if (ban || await activePlayerBan(account.id)) {
+      if (body.banNoticeSupport !== true) {
+        sendJson(res, { result: false, error: "account_banned", news: launcherNewsPayload() }, 403, {}, { ascii: true });
+        return;
+      }
+      sendJson(res, {
+        ...launcherStatePayload(null),
+        banNoticeOnly: true,
+        sessionAuth: "ccban=1"
+      }, 200, { "Cache-Control": "no-store" }, { ascii: true });
       return;
     }
 
@@ -15606,6 +15629,39 @@ async function handleHttpRequest(req, res) {
       sendJson(res, payload, status || (payload.ok === false ? 400 : 200));
     } catch (error) {
       sendJson(res, { ok: false, error: error.message || "staff_action_failed" }, serviceErrorStatus(error));
+    }
+    return;
+  }
+
+  if (url.pathname === "/battle/admin/active-bans") {
+    if (req.method !== "POST") {
+      sendJson(res, { ok: false, error: "method_not_allowed" }, 405);
+      return;
+    }
+    if (!hasValidBattleServiceToken(req)) {
+      sendJson(res, { ok: false, error: "invalid_token" }, 403);
+      return;
+    }
+    try {
+      const body = await readJsonBody(req, 16 * 1024);
+      const ids = body?.playerIds;
+      if (!Array.isArray(ids) || ids.length > 500 ||
+          ids.some(id => !Number.isSafeInteger(id) || id <= 0)) {
+        sendJson(res, { ok: false, error: "invalid_player_ids" }, 400);
+        return;
+      }
+      const result = pgPool && ids.length ? await pgPool.query(
+        `SELECT DISTINCT player_id
+         FROM admin_punishments
+         WHERE player_id = ANY($1::bigint[])
+           AND punishment_type = 'ban'
+           AND revoked_at IS NULL
+           AND (expires_at IS NULL OR expires_at > now())`,
+        [ids]
+      ) : { rows: [] };
+      sendJson(res, { ok: true, bannedPlayerIds: result.rows.map(row => Number(row.player_id)) });
+    } catch (error) {
+      sendJson(res, { ok: false, error: "active_ban_check_failed" }, serviceErrorStatus(error));
     }
     return;
   }
@@ -15933,6 +15989,7 @@ server.dropMaxConnection = true;
 server.on("clientError", (_error, socket) => {
   if (socket.writable) socket.end("HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n");
 });
+
 
 
 
