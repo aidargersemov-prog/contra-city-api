@@ -1,0 +1,2 @@
+ALTER TABLE website_account_sessions
+  ADD COLUMN IF NOT EXISTS admin_allowed BOOLEAN NOT NULL DEFAULT FALSE;

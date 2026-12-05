@@ -37,23 +37,29 @@ export function createWebsiteAccount(pool, { loginLink, activePlayerBan, launche
     if (!timingSafeEqual(actual, expected) || !stored) return [401, { error: 'invalid_credentials' }];
 
     const token = randomBytes(32).toString('base64url');
+    const adminAllowed = body.browserSession === true && player.email === launcherAdminEmail;
     await pool.query('DELETE FROM website_account_sessions WHERE expires_at <= now()');
     await pool.query(
-      "INSERT INTO website_account_sessions (token_hash, player_id, expires_at) VALUES ($1, $2, now() + $3 * interval '1 second')",
-      [tokenHash(token), player.id, sessionSeconds]
+      `INSERT INTO website_account_sessions (token_hash, player_id, expires_at, admin_allowed)
+       VALUES ($1, $2, now() + $3 * interval '1 second', $4)`,
+      [tokenHash(token), player.id, sessionSeconds, adminAllowed]
     );
-    return [200, { token, maxAge: sessionSeconds, profile: { ...playerProfile(player), launcherAdmin: player.email === launcherAdminEmail } }];
+    return [200, { token, maxAge: sessionSeconds, profile: { ...playerProfile(player), launcherAdmin: adminAllowed } }];
   }
 
   async function session(body) {
     if (typeof body?.token !== 'string' || !tokenPattern.test(body.token)) return [401, { error: 'login_required' }];
     const result = await pool.query(
-      `SELECT p.name, p.name_pending, p.level, p.money
+      `SELECT p.name, p.name_pending, p.level, p.money, s.admin_allowed, r.email
        FROM website_account_sessions s JOIN players p ON p.id = s.player_id
+       LEFT JOIN website_registrations r ON r.player_id = p.id AND r.verified_at IS NOT NULL
        WHERE s.token_hash = $1 AND s.expires_at > now()`,
       [tokenHash(body.token)]
     );
-    return result.rows[0] ? [200, { profile: playerProfile(result.rows[0]) }] : [401, { error:'login_required' }];
+    const player = result.rows[0];
+    if (!player) return [401, { error: 'login_required' }];
+    const launcherAdmin = player.admin_allowed === true && player.email === launcherAdminEmail;
+    return [200, { profile: { ...playerProfile(player), launcherAdmin } }];
   }
 
   async function logout(body) {
@@ -86,7 +92,7 @@ export function createWebsiteAccount(pool, { loginLink, activePlayerBan, launche
   async function launcherActor(body) {
     if (typeof body?.token !== 'string' || !tokenPattern.test(body.token)) return null;
     const result = await pool.query(
-      `SELECT p.id, p.cckey, r.email
+      `SELECT p.id, p.cckey, r.email, s.admin_allowed
        FROM website_account_sessions s
        JOIN players p ON p.id = s.player_id
        JOIN website_registrations r ON r.player_id = p.id AND r.verified_at IS NOT NULL
@@ -101,10 +107,14 @@ export function createWebsiteAccount(pool, { loginLink, activePlayerBan, launche
     return result.rows[0]?.required !== false;
   }
 
+  async function canAdminister(actor) {
+    return actor.admin_allowed === true && actor.email === launcherAdminEmail && !await activePlayerBan(actor.id);
+  }
+
   async function launcherHardware(body) {
     const actor = await launcherActor(body);
     if (!actor) return [401, { error: 'login_required' }];
-    if (actor.email !== launcherAdminEmail || await activePlayerBan(actor.id)) {
+    if (!await canAdminister(actor)) {
       return [403, { error: 'forbidden' }];
     }
     if (Object.hasOwn(body, 'required')) {
@@ -119,7 +129,7 @@ export function createWebsiteAccount(pool, { loginLink, activePlayerBan, launche
   async function launcherSecurity(body) {
     const actor = await launcherActor(body);
     if (!actor) return [401, { error: 'login_required' }];
-    if (actor.email !== launcherAdminEmail || await activePlayerBan(actor.id)) {
+    if (!await canAdminister(actor)) {
       return [403, { error: 'forbidden' }];
     }
     return websiteSecurityAdmin(pool, body, actor, keyActions);
