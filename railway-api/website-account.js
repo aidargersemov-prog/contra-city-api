@@ -5,6 +5,7 @@ import { isRevokedGameKey, websiteSecurityAdmin } from './website-security.js';
 const deriveKey = promisify(scrypt);
 const launcherAdminEmail = 'rodrigobratk@gmail.com';
 const sessionSeconds = 7 * 24 * 60 * 60;
+const shopTicketSeconds = 90;
 const tokenPattern = /^[A-Za-z0-9_-]{43}$/;
 
 function tokenHash(token) {
@@ -16,6 +17,75 @@ function playerProfile(player) {
 }
 
 export function createWebsiteAccount(pool, { loginLink, activePlayerBan, launcherGame, launcherTelegramCheck, keyActions } = {}) {
+  async function createSession(executor, playerId, adminAllowed) {
+    const token = randomBytes(32).toString('base64url');
+    await executor.query(
+      `INSERT INTO website_account_sessions (token_hash, player_id, expires_at, admin_allowed)
+       VALUES ($1, $2, now() + $3 * interval '1 second', $4)`,
+      [tokenHash(token), playerId, sessionSeconds, adminAllowed]
+    );
+    return { token, maxAge: sessionSeconds };
+  }
+
+  async function issueGameShopTicket(body) {
+    const id = typeof body?.ccid === 'string' && /^[1-9]\d{0,9}$/.test(body.ccid) ? Number(body.ccid) : 0;
+    const key = body?.cckey;
+    if (!id || id > 2147483647 || typeof key !== 'string' || !key.length || key.length > 256 ||
+        key === 'contra-revive-key' || isRevokedGameKey(key)) {
+      return [401, { error: 'invalid_game_session' }];
+    }
+
+    const result = await pool.query(
+      `SELECT p.id FROM players p
+       JOIN website_registrations r ON r.player_id = p.id AND r.verified_at IS NOT NULL
+       WHERE p.id = $1 AND p.cckey = $2`, [id, key]);
+    const player = result.rows[0];
+    if (!player || await activePlayerBan(id)) return [401, { error: 'invalid_game_session' }];
+
+    const ticket = randomBytes(32).toString('base64url');
+    await pool.query('DELETE FROM website_game_shop_tickets WHERE expires_at <= now()');
+    await pool.query(
+      `INSERT INTO website_game_shop_tickets (token_hash, player_id, game_key_hash, expires_at)
+       VALUES ($1, $2, $3, now() + $4 * interval '1 second')`,
+      [tokenHash(ticket), player.id, tokenHash(key), shopTicketSeconds]);
+    return [200, { ticket }];
+  }
+
+  async function redeemGameShopTicket(body) {
+    if (typeof body?.ticket !== 'string' || !tokenPattern.test(body.ticket)) {
+      return [401, { error: 'invalid_shop_ticket' }];
+    }
+
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      const redeemed = await client.query(
+        `DELETE FROM website_game_shop_tickets WHERE token_hash = $1 AND expires_at > now()
+         RETURNING player_id, game_key_hash`, [tokenHash(body.ticket)]);
+      const ticket = redeemed.rows[0];
+      if (ticket) {
+        const result = await client.query(
+          `SELECT p.id, p.cckey FROM players p
+           JOIN website_registrations r ON r.player_id = p.id AND r.verified_at IS NOT NULL
+           WHERE p.id = $1 FOR SHARE OF p`, [ticket.player_id]);
+        const player = result.rows[0];
+        if (player?.cckey && !isRevokedGameKey(player.cckey) &&
+            tokenHash(player.cckey) === ticket.game_key_hash && !await activePlayerBan(player.id, client)) {
+          const session = await createSession(client, player.id, false);
+          await client.query('COMMIT');
+          return [200, session];
+        }
+      }
+      await client.query('COMMIT');
+      return [401, { error: 'invalid_shop_ticket' }];
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
   async function login(body) {
     const email = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : '';
     const password = body?.password;
@@ -36,15 +106,10 @@ export function createWebsiteAccount(pool, { loginLink, activePlayerBan, launche
     const expected = stored ? Buffer.from(stored[2], 'hex') : Buffer.alloc(64);
     if (!timingSafeEqual(actual, expected) || !stored) return [401, { error: 'invalid_credentials' }];
 
-    const token = randomBytes(32).toString('base64url');
     const adminAllowed = body.browserSession === true && player.email === launcherAdminEmail;
     await pool.query('DELETE FROM website_account_sessions WHERE expires_at <= now()');
-    await pool.query(
-      `INSERT INTO website_account_sessions (token_hash, player_id, expires_at, admin_allowed)
-       VALUES ($1, $2, now() + $3 * interval '1 second', $4)`,
-      [tokenHash(token), player.id, sessionSeconds, adminAllowed]
-    );
-    return [200, { token, maxAge: sessionSeconds, profile: { ...playerProfile(player), launcherAdmin: adminAllowed } }];
+    const session = await createSession(pool, player.id, adminAllowed);
+    return [200, { ...session, profile: { ...playerProfile(player), launcherAdmin: adminAllowed } }];
   }
 
   async function session(body) {
@@ -150,5 +215,6 @@ export function createWebsiteAccount(pool, { loginLink, activePlayerBan, launche
 
   return { login, session, logout, 'game-link': gameLink, 'launcher-hardware': launcherHardware,
     'launcher-game': prepareLauncherGame, 'launcher-telegram-status': readLauncherTelegramStatus,
-    'launcher-security': launcherSecurity };
+    'launcher-security': launcherSecurity, 'game-shop-ticket': issueGameShopTicket,
+    'game-shop-redeem': redeemGameShopTicket };
 }

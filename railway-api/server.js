@@ -31,7 +31,7 @@ import {
 } from "./case-loot.js";
 
 const PORT = Number(process.env.PORT || 3000);
-const API_BUILD_ID = "railway-api-2026-12-06-weapon-shop-seasons";
+const API_BUILD_ID = "railway-api-2026-12-07-game-shop-handoff";
 const WORKSHOP_ENABLED = false;
 const ENHANCERS_ENABLED = false;
 const DEFAULT_KEY = process.env.DEFAULT_KEY || "contra-revive-key";
@@ -14941,7 +14941,7 @@ async function handleHttpRequest(req, res) {
     sendJson(res, { ok: false, error: "not_found" }, 404, { "Cache-Control": "no-store" });
     return;
   }
-  const websiteAccountRoute = url.pathname.match(/^\/internal\/site-account\/(login|session|logout|game-link|launcher-hardware|launcher-game|launcher-telegram-status|launcher-security)$/);
+  const websiteAccountRoute = url.pathname.match(/^\/internal\/site-account\/(login|session|logout|game-link|launcher-hardware|launcher-game|launcher-telegram-status|launcher-security|game-shop-ticket|game-shop-redeem)$/);
   if (websiteAccountRoute) {
     if (!websiteAccount || req.method !== 'POST' || !safeTokenEquals(req.headers['x-site-registration-token'], websiteRegistrationToken)) {
       sendJson(res, { error: 'not_found' }, 404);
