@@ -1759,18 +1759,23 @@ const canonicalShopWeapons = [
 ];
 const shopWeapons = canonicalShopWeapons.filter((item) => !hiddenShopWeaponIds.has(Number(item.w_id)));
 
-// IDs are the current shop IDs, including ГОСТ items that share models with starter weapons.
+// Use current catalog IDs, including ГОСТ variants that share starter weapon models.
 const seasonalShopWeaponIds = [
-  [11, 12, 14, 13, 15, 16, 24, 19, 1010, 1003, 66, 23, 18, 29, 46],
-  [1005, 30, 25, 45, 1012, 28, 1008, 43],
-  [1004, 1009, 38, 20, 44, 50, 31],
+  [1, 17, 11, 24, 18, 12, 19, 29, 46, 13, 1003, 14, 1010, 15, 66, 16, 23],
+  [40, 1005, 28, 30, 1008, 25, 45, 43, 1012],
+  [42, 41, 1004, 1009, 31, 20, 38, 44, 50],
   [68, 58, 60, 61, 1002, 59, 57, 74],
-  [69, 53, 109, 67, 100, 75, 33, 32, 34],
+  [53, 69, 32, 34, 33, 67, 109, 100, 75],
+  [105, 1007, 78, 1006, 110, 106, 104, 64, 107],
+  [108, 79, 76, 80, 63, 103],
 ];
 const shopWeaponLayout = new Map(seasonalShopWeaponIds.flatMap((ids, index) =>
   ids.map((id) => [id, `Season ${index + 1}`])
 ));
 const shopWeaponsById = new Map(shopWeapons.map((item) => [Number(item.w_id), item]));
+// Show the free starter bat in the seasonal list without putting it on sale.
+const starterBat = defaultWeapons.find((item) => item.w_id === 1);
+shopWeaponsById.set(starterBat.w_id, { ...starterBat, shopStarter: true });
 const shopWeaponDisplayOrder = [
   ...[...shopWeaponLayout].flatMap(([id, section]) => {
     const item = shopWeaponsById.get(id);
