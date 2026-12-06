@@ -31,7 +31,7 @@ import {
 } from "./case-loot.js";
 
 const PORT = Number(process.env.PORT || 3000);
-const API_BUILD_ID = "railway-api-2026-12-05-closed-beta-security";
+const API_BUILD_ID = "railway-api-2026-12-06-weapon-shop-seasons";
 const WORKSHOP_ENABLED = false;
 const ENHANCERS_ENABLED = false;
 const DEFAULT_KEY = process.env.DEFAULT_KEY || "contra-revive-key";
@@ -1759,6 +1759,27 @@ const canonicalShopWeapons = [
 ];
 const shopWeapons = canonicalShopWeapons.filter((item) => !hiddenShopWeaponIds.has(Number(item.w_id)));
 
+// IDs are the current shop IDs, including ГОСТ items that share models with starter weapons.
+const seasonalShopWeaponIds = [
+  [11, 12, 14, 13, 15, 16, 24, 19, 1010, 1003, 66, 23, 18, 29, 46],
+  [1005, 30, 25, 45, 1012, 28, 1008, 43],
+  [1004, 1009, 38, 20, 44, 50, 31],
+  [68, 58, 60, 61, 1002, 59, 57, 74],
+  [69, 53, 109, 67, 100, 75, 33, 32, 34],
+];
+const shopWeaponLayout = new Map(seasonalShopWeaponIds.flatMap((ids, index) =>
+  ids.map((id) => [id, `Season ${index + 1}`])
+));
+const shopWeaponsById = new Map(shopWeapons.map((item) => [Number(item.w_id), item]));
+const shopWeaponDisplayOrder = [
+  ...[...shopWeaponLayout].flatMap(([id, section]) => {
+    const item = shopWeaponsById.get(id);
+    return item ? [{ ...item, shopSection: section }] : [];
+  }),
+  ...shopWeapons.filter((item) => !shopWeaponLayout.has(Number(item.w_id)))
+    .map((item) => ({ ...item, shopSection: "Other" })),
+];
+
 function numericField(value, fallback = 0) {
   const number = Number(value);
   return Number.isFinite(number) ? number : fallback;
@@ -2108,7 +2129,7 @@ const wearPrices = {
   //mummy
   "Hats:pharaoh": { price: 300, nlvl: 20, iS: 0 },
   "Shirts:mummy": { price: 300, nlvl: 20, iS: 0 },
-  "Backpacks:sarcophagus": { price: 99999, nlvl: 999, iS: 0 },
+  "Backpacks:sarcophagus": { price: 500, nlvl: 10, iS: 0 },
   "Gloves:mummy": { price: 150, nlvl: 20, iS: 0 },
   "Pants:mummy": { price: 275, nlvl: 20, iS: 0 },
   "Boots:mummy": { price: 150, nlvl: 20, iS: 0 },
@@ -2184,9 +2205,9 @@ const wearPrices = {
   "Backpacks:infernalRaven": { price: 600, nlvl: 42, iS: 0 },
   //kiborg
   "Masks:maskB02": { price: 99999, nlvl: 999, iS: 0 },
-  "Shirts:hoodB05": { price: 99999, nlvl: 999, iS: 0 },
+  "Shirts:hoodB05": { price: 500, nlvl: 10, iS: 0 },
   "Pants:sportB05": { price: 9999, nlvl: 999, iS: 0 },
-  "Boots:sneakV2B04": { price: 9999, nlvl: 999, iS: 0 },
+  "Boots:sneakV2B04": { price: 500, nlvl: 10, iS: 0 },
   //strannik
   "Hats:hatB01": { price: 340, nlvl: 21, iS: 0 },
   "Masks:bandB05": { price: 245, nlvl: 21, iS: 0 },
@@ -2273,7 +2294,6 @@ const legacyShopWears = Object.entries(shopWearCatalog).flatMap(([slot, names]) 
 const wearSlotNamesById = new Map(Object.entries(wearSlotIds).map(([slot, id]) => [Number(id), slot]));
 const standaloneHiddenShopWearKeys = new Set([
   "Shirts:armor01", // Работник органов
-  "Shirts:armor02", // Законник
   "Shirts:armor03", // Жилет агента
   "Shirts:armor04", // Комплект агента
   "Shirts:jack01",  // Кожанка
@@ -2388,7 +2408,7 @@ const restoredAssemblageDefinitions = [
   { id: 2, code: "raven", items: [["Hats", "tactichelm01"], ["Masks", "gasmask01"], ["Gloves", "tactical01"], ["Shirts", "tactic01"], ["Pants", "tactic01"], ["Boots", "tactical01"], ["Others", "voron"]] },
   { id: 3, code: "vandal", items: [["Hats", "cap02"], ["Masks", "band01"], ["Gloves", "bint02"], ["Shirts", "hood04"], ["Pants", "sport03"], ["Boots", "sneak02"], ["Backpacks", "darts"], ["Others", "maz"]] },
   { id: 4, code: "stormtrooper", items: [["Hats", "helm01"], ["Masks", "klava01"], ["Gloves", "glov01"], ["Shirts", "armor02"], ["Pants", "jeans01"], ["Boots", "boot01"], ["Backpacks", "back02"], ["Others", "stormwhiskers"]] },
-  { id: 5, code: "ecoterror", items: [["Hats", "hat03"], ["Masks", "goog03"], ["Gloves", "clock01"], ["Shirts", "hood01"], ["Pants", "pant01"], ["Boots", "sneakV202"], ["Backpacks", "turt01"], ["Others", "ecograss"]] },
+  { id: 5, code: "ecoterror", items: [["Hats", "hat03"], ["Masks", "goog03"], ["Gloves", "clock01"], ["Shirts", "hood05"], ["Pants", "pant01"], ["Boots", "sneakV202"], ["Backpacks", "turt01"], ["Others", "ecograss"]] },
   { id: 6, code: "belov", items: [["Hats", "indiana02"], ["Masks", "goog02"], ["Gloves", "bint01"], ["Shirts", "hood03"], ["Pants", "sport02"], ["Boots", "sneakV203"], ["Backpacks", "rocket02"], ["Others", "cola01"]] },
   { id: 7, code: "mummy", items: [["Hats", "pharaoh"], ["Shirts", "mummy"], ["Backpacks", "sarcophagus"], ["Gloves", "mummy"], ["Pants", "mummy"], ["Boots", "mummy"], ["Masks", "mummy_H"], ["Others", "skrab"]] },
   { id: 8, code: "recon", items: [["Hats", "tactichelm02"], ["Masks", "gasmask02"], ["Gloves", "clock02"], ["Shirts", "tactic02"], ["Pants", "tactic02"], ["Boots", "tactical02"], ["Others", "reconpouch"]] },
@@ -2502,42 +2522,53 @@ const shopWears = legacyShopWears.filter((item) => {
   const slot = wearSlotNamesById.get(Number(item.wt)) || "";
   return !hiddenShopWearKeys.has(`${slot}:${item.sname}`);
 });
-// Unlisted sets and standalone clothes keep their relative order above the ranked sets.
-const shopSetOrder = [
-  "stormtrooper", "ecoterror", "vandal",
-  "belov", "mummy", "ray",
-  "raven", "recon", "barkhan",
-  "acid_warrior", "wanderer", "cyborg",
-  "snakecatcher", "scrapper", "badboy",
-  "ghost", "delta", "stalker",
-  "avenger"
+const seasonalShopSetCodes = [
+  ["vandal", "stormtrooper", "ecoterror"],
+  ["mummy", "belov", "ray"],
+  ["raven", "recon", "barkhan"],
+  ["acid_warrior", "cyborg", "wanderer"],
+  ["snakecatcher", "scrapper", "badboy"],
+  ["ghost", "delta", "stalker"],
+  ["avenger"],
 ];
-const shopAssemblages = restoredAssemblageDefinitions
-  .filter((definition) => !removedAssemblageIds.has(definition.id))
-  .sort((a, b) => shopSetOrder.indexOf(a.code) - shopSetOrder.indexOf(b.code))
-  .map((definition) => {
+const otherShopSetCodes = [
+  "vkks_bronze_2014", "vkks_silver_2014", "vkks_gold_2014", "dead_moroz", "stuzha",
+  "spy", "contranos", "blue_soldier", "gavai",
+];
+const visibleShopSetsByCode = new Map(restoredAssemblageDefinitions
+  .filter(({ id }) => !removedAssemblageIds.has(id))
+  .map((definition) => [definition.code, definition]));
+const listedShopSetCodes = new Set([...seasonalShopSetCodes.flat(), ...otherShopSetCodes]);
+const shopSetLayout = [
+  ...seasonalShopSetCodes.flatMap((codes, index) => codes.map((code) => ({ code, section: `Season ${index + 1}` }))),
+  ...otherShopSetCodes.map((code) => ({ code, section: "Other" })),
+  ...[...visibleShopSetsByCode.keys()]
+    .filter((code) => !listedShopSetCodes.has(code))
+    .map((code) => ({ code, section: "Other" })),
+].filter(({ code }) => visibleShopSetsByCode.has(code));
+
+const shopWearLayout = new Map();
+const shopAssemblages = shopSetLayout.map(({ code, section }, rank) => {
+  const definition = visibleShopSetsByCode.get(code);
   const text = assemblageTextFor(definition.id);
+  const items = definition.items.map(([slot, sname]) => assemblageWear(slot, sname));
+  for (const item of items) {
+    // A wear listed in two sets is shown once, under the first set in the shop.
+    if (!shopWearLayout.has(item.id)) shopWearLayout.set(item.id, { rank, section });
+  }
   return {
     id: definition.id,
     name: text.name,
     desca: text.desca,
     ndesca: text.ndesca,
-    items: JSON.stringify(definition.items.map(([slot, sname]) => assemblageWear(slot, sname)))
+    shopSection: section,
+    items: JSON.stringify(items),
   };
-  });
+});
 
-const shopWearRank = new Map();
-for (const definition of restoredAssemblageDefinitions) {
-  const rank = shopSetOrder.indexOf(definition.code);
-  if (rank < 0) continue;
-  for (const [slot, sname] of definition.items) {
-    const item = findWearCatalogItem(slot, sname);
-    shopWearRank.set(item.id, rank);
-  }
-}
-const shopWearDisplayOrder = [...shopWears].sort((a, b) =>
-  (shopWearRank.get(a.id) ?? -1) - (shopWearRank.get(b.id) ?? -1)
-);
+const shopWearDisplayOrder = [...shopWears]
+  .sort((a, b) => (shopWearLayout.get(a.id)?.rank ?? -1) - (shopWearLayout.get(b.id)?.rank ?? -1))
+  .map((item) => ({ ...item, shopSection: shopWearLayout.get(item.id)?.section ?? "No season" }));
 
 // Hidden from the live shop: 2 "Лимонадный глоток", 6 "Пальцестрел",
 // 9 "Самолеты", 10 "Секир-башка", 11 "Подозрительность".
@@ -8604,7 +8635,7 @@ function shopPayload() {
     result: true,
     weap: {
       upg: clone(shopWeaponUpgrades),
-      items: clone(shopWeapons)
+      items: clone(shopWeaponDisplayOrder)
     },
     wear: {
       items: clone(shopWearDisplayOrder)
