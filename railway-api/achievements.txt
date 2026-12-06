@@ -4591,7 +4591,7 @@ msgid "wear_Masks_goog02_desc"
 msgstr "Защищают от сглаза и выбитого глаза"
 
 msgid "wear_Masks_goog02_desca"
-msgstr "Защита от пистолетов +2%"
+msgstr "Защита от пистолетов +4%"
 
 msgid "wear_Masks_goog03_name"
 msgstr "Лимочелло"
@@ -4600,7 +4600,7 @@ msgid "wear_Masks_goog03_desc"
 msgstr "Говорят, желтый успокаивает, а хладнокровие - ключ к победе!"
 
 msgid "wear_Masks_goog03_desca"
-msgstr "Защита от пистолетов +2%"
+msgstr "Защита от пистолетов +3%"
 
 msgid "wear_Masks_mask01_name"
 msgstr "Ганнибал"
@@ -4636,7 +4636,7 @@ msgid "wear_Hats_hat03_desc"
 msgstr "Маскировочная шапка для леса. Явно лучше, чем куст на голове"
 
 msgid "wear_Hats_hat03_desca"
-msgstr "Защита от снайперок +1%"
+msgstr "Защита от снайперок +3%"
 
 msgid "wear_Gloves_glov01_name"
 msgstr "Кулак ночи"
@@ -4645,7 +4645,7 @@ msgid "wear_Gloves_glov01_desc"
 msgstr "Эти перчатки помогают выйти из драки с несбитыми кулаками"
 
 msgid "wear_Gloves_glov01_desca"
-msgstr "Защита от оружия ближнего боя +2%"
+msgstr "Защита от оружия ближнего боя +7%"
 
 msgid "wear_Boots_boot01_name"
 msgstr "Берцы"
@@ -4654,7 +4654,7 @@ msgid "wear_Boots_boot01_desc"
 msgstr "Здравствуй, юность в сапогах..."
 
 msgid "wear_Boots_boot01_desca"
-msgstr "Небольшой бонус к прыжку после выстрела из дробовика"
+msgstr "Бонус к прыжку после выстрела из дробовика\nЗащита от ракетниц +5%"
 
 msgid "wear_Hats_helm02_name"
 msgstr "Пацифик"
@@ -4681,7 +4681,7 @@ msgid "wear_Hats_cap02_desc"
 msgstr "Открыто буржуйскую символику носят только самые отчаянные борцы с системой!"
 
 msgid "wear_Hats_cap02_desca"
-msgstr "Защита от снайперок +2%"
+msgstr "Защита от снайперок +3%"
 
 msgid "wear_Hats_helm01_name"
 msgstr "Штурмовик"
@@ -4690,7 +4690,7 @@ msgid "wear_Hats_helm01_desc"
 msgstr "Товарищ, помни: хороший шлем - залог целой головы!"
 
 msgid "wear_Hats_helm01_desca"
-msgstr "Защита от снайперок +2%"
+msgstr "Защита от снайперок +3%"
 
 msgid "wear_Masks_band01_name"
 msgstr "Краснобай"
@@ -4699,7 +4699,7 @@ msgid "wear_Masks_band01_desc"
 msgstr "Городская маска войны"
 
 msgid "wear_Masks_band01_desca"
-msgstr "Защита от пистолетов +2%"
+msgstr "Защита от пистолетов +3%"
 
 msgid "wear_Masks_band02_name"
 msgstr "Череп"
@@ -4726,7 +4726,7 @@ msgid "wear_Gloves_bint01_desc"
 msgstr "Обмотка кистей – самый простой способ защитить кулак от мелких травм."
 
 msgid "wear_Gloves_bint01_desca"
-msgstr "Защита от оружия ближнего боя +6%"
+msgstr "Защита от оружия ближнего боя +10%"
 
 msgid "wear_Gloves_bint02_name"
 msgstr "Кулак революции"
@@ -4735,7 +4735,7 @@ msgid "wear_Gloves_bint02_desc"
 msgstr "Красная повязка на руках – символ готовности драться за свои убеждения до последнего."
 
 msgid "wear_Gloves_bint02_desca"
-msgstr "Защита от оружия ближнего боя +6%"
+msgstr "Защита от оружия ближнего боя +7%"
 
 msgid "wear_Masks_klava01_name"
 msgstr "Фантомас"
@@ -4744,7 +4744,7 @@ msgid "wear_Masks_klava01_desc"
 msgstr "Неузнаваемость - обязательное требование ко всем уличным бойцам"
 
 msgid "wear_Masks_klava01_desca"
-msgstr "Защита от пистолетов +2%"
+msgstr "Защита от пистолетов +3%"
 
 msgid "wear_Masks_klava02_name"
 msgstr "Зеленый дьявол"
@@ -4789,7 +4789,7 @@ msgid "wear_Shirts_armor02_desc"
 msgstr "Утепленный вариант защиты милиционеров"
 
 msgid "wear_Shirts_armor02_desca"
-msgstr "Броня +10"
+msgstr "Броня +15\nЗащита от пулеметов +5%"
 
 msgid "wear_Shirts_armor03_name"
 msgstr "Жилет агента"
@@ -4816,7 +4816,7 @@ msgid "wear_Shirts_hood01_desc"
 msgstr "Контра Сити - самый лучший город на земле!"
 
 msgid "wear_Shirts_hood01_desca"
-msgstr "Броня +15"
+msgstr "Броня +17"
 
 msgid "wear_Shirts_hood02_name"
 msgstr "Утепленка"
@@ -4834,7 +4834,7 @@ msgid "wear_Shirts_hood03_desc"
 msgstr "Модная и стильная одежда для настоящих мужчин Контра Сити"
 
 msgid "wear_Shirts_hood03_desca"
-msgstr "Броня +10"
+msgstr "Броня +17"
 
 msgid "wear_Shirts_hood04_name"
 msgstr "Diesad"
@@ -4843,7 +4843,7 @@ msgid "wear_Shirts_hood04_desc"
 msgstr "Герои не умирают, умирают враги!"
 
 msgid "wear_Shirts_hood04_desca"
-msgstr "Броня +15"
+msgstr "Броня +15\nЗащита от пулеметов +5%"
 
 msgid "wear_Shirts_hood05_name"
 msgstr "Гонщик"
@@ -4987,7 +4987,7 @@ msgid "wear_Backpacks_parr01_desc"
 msgstr "Говорят, он знает где зарыт сундук с контрабаксами."
 
 msgid "wear_Backpacks_parr01_desca"
-msgstr "+6% защита от снайперок\n+3% защита от пистолетов"
+msgstr "Защита от автоматов +8%"
 
 msgid "wear_Backpacks_back01_name"
 msgstr "Походный рюкзак"
@@ -5041,7 +5041,7 @@ msgid "wear_Gloves_clock01_desc"
 msgstr "Время, как и деньги, любит счет."
 
 msgid "wear_Gloves_clock01_desca"
-msgstr "Защита от оружия ближнего боя +2%"
+msgstr "Защита от оружия ближнего боя +7%"
 
 msgid "wear_Gloves_clock02_name"
 msgstr "Шпион-стайл"
@@ -5050,7 +5050,7 @@ msgid "wear_Gloves_clock02_desc"
 msgstr "Пунктуальность и ловкая хватка - важнейшие вещи для настоящего секретного агента."
 
 msgid "wear_Gloves_clock02_desca"
-msgstr "Защита от оружия ближнего боя +5%"
+msgstr "Защита от оружия ближнего боя +12%"
 
 msgid "wear_Gloves_glov02_name"
 msgstr "Профессионал"
@@ -5059,7 +5059,7 @@ msgid "wear_Gloves_glov02_desc"
 msgstr "Практично и стильно. Выбор профессионалов своего дела."
 
 msgid "wear_Gloves_glov02_desca"
-msgstr "Защита от оружия ближнего боя +2%"
+msgstr "Защита от оружия ближнего боя +10%"
 
 msgid "wear_Pants_jeans01_name"
 msgstr "Лёва Штраусс"
@@ -5068,7 +5068,7 @@ msgid "wear_Pants_jeans01_desc"
 msgstr "Джинсы "Лёва Штраусс" - стильная защита Ваших ног"
 
 msgid "wear_Pants_jeans01_desca"
-msgstr "Защита от ракетниц +5%"
+msgstr "Защита от дробовиков +3%"
 
 msgid "wear_Pants_jeans02_name"
 msgstr "Урбан"
@@ -5086,7 +5086,7 @@ msgid "wear_Pants_pant01_desc"
 msgstr "По этим штанам сразу понятно - перед тобой опасный парень"
 
 msgid "wear_Pants_pant01_desca"
-msgstr "Защита от ракетниц +5%"
+msgstr "Защита от дробовиков +3%"
 
 msgid "wear_Pants_pant02_name"
 msgstr "Брюки бунтаря"
@@ -5122,7 +5122,7 @@ msgid "wear_Pants_sport02_desc"
 msgstr "Штаны для футбольных фанатов - и ноги защищены, и сидеть не холодно"
 
 msgid "wear_Pants_sport02_desca"
-msgstr "Защита от ракетниц +5%"
+msgstr "Защита от дробовиков +4%"
 
 msgid "wear_Pants_sport03_name"
 msgstr "Паркурки"
@@ -5131,7 +5131,7 @@ msgid "wear_Pants_sport03_desc"
 msgstr "Легкие и удобные штаны для королей городских джунглей."
 
 msgid "wear_Pants_sport03_desca"
-msgstr "Защита от ракетниц +5%"
+msgstr "Защита от дробовиков +3%"
 
 msgid "wear_Pants_sport04_name"
 msgstr "Стиляга"
@@ -5185,7 +5185,7 @@ msgid "wear_Boots_sneak02_desc"
 msgstr "Для любителей побегать"
 
 msgid "wear_Boots_sneak02_desca"
-msgstr "Небольшой бонус к прыжку после выстрела из дробовика"
+msgstr "Небольшой бонус к прыжку после выстрела из дробовика\nЗащита от ракетниц +5%"
 
 msgid "wear_Boots_sneakV202_name"
 msgstr "Шнур"
@@ -5203,7 +5203,7 @@ msgid "wear_Boots_sneakV203_desc"
 msgstr "Для любителей отрываться от земли."
 
 msgid "wear_Boots_sneakV203_desca"
-msgstr "Бонус к прыжку после выстрела из дробовика"
+msgstr "Бонус к прыжку после выстрела из дробовика\nЗащита от гранатометов +3%\nЗащита от ракетниц +3%"
 
 msgid "wear_Heads_bald01_name"
 msgstr "Наголо"
@@ -5230,7 +5230,7 @@ msgid "wear_Heads_black01_desc"
 msgstr "Щетина – признак мужественности. Некоторые девушки от нее просто без ума."
 
 msgid "wear_Heads_black01_desca"
-msgstr "Защита от всех типов оружия +2%"
+msgstr "Защита от всех типов оружия +3%"
 
 msgid "wear_Heads_black02_name"
 msgstr "Шеврон"
@@ -5257,7 +5257,7 @@ msgid "wear_Heads_black04_desc"
 msgstr "Стрижка, модная среди офицеров войск Федерации."
 
 msgid "wear_Heads_black04_desca"
-msgstr "Защита от всех типов оружия +2%"
+msgstr "Защита от всех типов оружия +4%"
 
 msgid "wear_Heads_blond01_name"
 msgstr "Хоган"
@@ -5302,7 +5302,7 @@ msgid "wear_Heads_brown02_desc"
 msgstr "Такие бороды носят те, кто относится к битве, как к еще одному виду искусства."
 
 msgid "wear_Heads_brown02_desca"
-msgstr "Защита от всех типов оружия +3%"
+msgstr "Защита от всех типов оружия +4%"
 
 msgid "wear_Heads_brown03_name"
 msgstr "Адвокат"
@@ -5320,7 +5320,7 @@ msgid "wear_Heads_brown04_desc"
 msgstr "Именно так выглядели солдаты, стоявшие у истоков Новой Революции."
 
 msgid "wear_Heads_brown04_desca"
-msgstr "Защита от всех типов оружия +3%"
+msgstr "Защита от всех типов оружия +2%"
 
 msgid "wear_Heads_spec01_name"
 msgstr "Бывалый"
@@ -5329,7 +5329,7 @@ msgid "wear_Heads_spec01_desc"
 msgstr "Шрамы украшают мужчину. Сразу видно – парень знает, что такое настоящая битва."
 
 msgid "wear_Heads_spec01_desca"
-msgstr "Защита от всех типов оружия +4%"
+msgstr "Защита от всех типов оружия +3%"
 
 msgid "wear_Heads_spec02_name"
 msgstr "Мим"
@@ -5338,7 +5338,7 @@ msgid "wear_Heads_spec02_desc"
 msgstr "Мимы - отдельная каста бойцов Контра Сити, сражающиеся в абсолютной тишине."
 
 msgid "wear_Heads_spec02_desca"
-msgstr "Защита от всех типов оружия +4%"
+msgstr "Защита от всех типов оружия +2%"
 
 msgid "wear_Backpacks_octopus_name"
 msgstr "Осьминог Павка"
@@ -5356,7 +5356,7 @@ msgid "wear_Backpacks_arrows_desc"
 msgstr "Мишень, сделанная с соблюдением высочайшего стандарта качества. Дразнит врагов, защищает владельца."
 
 msgid "wear_Backpacks_arrows_desca"
-msgstr "Защита от пулеметов +7%"
+msgstr "Защита от автоматов +6%"
 
 msgid "wear_Backpacks_darts_name"
 msgstr "Дартс Вейдер"
@@ -5365,7 +5365,7 @@ msgid "wear_Backpacks_darts_desc"
 msgstr "Сыграй с врагами в смертельную игру! Ты ведь знаешь, кто выйдет победителем."
 
 msgid "wear_Backpacks_darts_desca"
-msgstr "Защита от автоматов +7%"
+msgstr "Защита от автоматов +5%"
 
 msgid "wear_Backpacks_rocket01_name"
 msgstr "Свобода"
@@ -5383,7 +5383,7 @@ msgid "wear_Backpacks_rocket02_desc"
 msgstr "Природа создала людей неравными. Оружие уравняло их шансы на выживание. (Поговорка Красного Фронта)"
 
 msgid "wear_Backpacks_rocket02_desca"
-msgstr "Защита от пулеметов +10%\nЗащита от автоматов +10%"
+msgstr "Защита от автоматов +6%"
 
 msgid "wear_Backpacks_rec_name"
 msgstr "Нота-М"
@@ -5518,7 +5518,7 @@ msgid "wear_Others_maz_desc"
 msgstr "Облегчает зуд при укусе насекомых, но если смазать оружие, повышает убойность."
 
 msgid "wear_Others_maz_desca"
-msgstr "Урон автоматов, пистолетов и дробовиков на дальней дистанции +2"
+msgstr "Урон в голову +1"
 
 msgid "wear_Others_icecream01_name"
 msgstr "Снежный стаканчик"
@@ -5554,7 +5554,7 @@ msgid "wear_Others_cola01_desc"
 msgstr "Сладкий с кислинкой напиток – что может быть лучше для утоления жажды?"
 
 msgid "wear_Others_cola01_desca"
-msgstr "Урон пулеметов на ближней дистанции +5"
+msgstr "Урон снайперок +3"
 
 msgid "wear_Others_cola02_name"
 msgstr "Контра-Кола"
@@ -5590,7 +5590,7 @@ msgid "wear_Hats_indiana02_desc"
 msgstr "Шляпа искателей приключений и славы не только в путешествиях, но и на поле боя."
 
 msgid "wear_Hats_indiana02_desca"
-msgstr "Защита от снайперок +5%"
+msgstr "Защита от снайперок +4%"
 
 msgid "wear_Hats_indiana01_name"
 msgstr "Мальборон"
@@ -5653,7 +5653,7 @@ msgid "wear_Hats_pharaoh_desc"
 msgstr "Корона правителей великих империй древности снова воссияет на передовой восстания!"
 
 msgid "wear_Hats_pharaoh_desca"
-msgstr "Защита от снайперок +6%\nЗащита от автоматов +2%"
+msgstr "Защита от снайперок +4%"
 
 msgid "wear_Masks_mummy_H_name"
 msgstr "Лик возмездия"
@@ -5662,7 +5662,7 @@ msgid "wear_Masks_mummy_H_desc"
 msgstr "Взгляни в этот глаз! Говорите, великие вожди и правители не оживают? Ну-ну…"
 
 msgid "wear_Masks_mummy_H_desca"
-msgstr "Защита от снайперок +2%\nЗащита от пистолетов +2%"
+msgstr "Защита от всех типов оружия +2%\nЗащита от пистолетов +4%"
 
 msgid "wear_Masks_bandB08_name"
 msgstr "Красный Анархист"
@@ -5680,7 +5680,7 @@ msgid "wear_Shirts_mummy_desc"
 msgstr "Одежда, броня и защита от палящего солнца в одном бальзамическом флаконе."
 
 msgid "wear_Shirts_mummy_desca"
-msgstr "Броня +15"
+msgstr "Броня +15\nЗащита от пулеметов +7%"
 
 msgid "wear_Backpacks_sarcophagus_name"
 msgstr "Минимавзолей"
@@ -5689,7 +5689,7 @@ msgid "wear_Backpacks_sarcophagus_desc"
 msgstr "Некоторые правители не умирают, а лишь спят в ожидании часа Икс, чтобы продолжить битву."
 
 msgid "wear_Backpacks_sarcophagus_desca"
-msgstr "Защита от автоматов +10%\nЗащита от пулеметов +10%"
+msgstr "Защита от автоматов +6%"
 
 msgid "wear_Gloves_mummy_name"
 msgstr "Кулаки фараона"
@@ -5698,7 +5698,7 @@ msgid "wear_Gloves_mummy_desc"
 msgstr "Традиция обматывать кулаки бинтами пришла в Контра Сити из дальних и жарких земель и глубокой древности."
 
 msgid "wear_Gloves_mummy_desca"
-msgstr "Защита от оружия ближнего боя +6%"
+msgstr "Защита от оружия ближнего боя +10%"
 
 msgid "wear_Pants_mummy_name"
 msgstr "Бинтонки"
@@ -5707,7 +5707,7 @@ msgid "wear_Pants_mummy_desc"
 msgstr "В прошлом – модные тряпичные штаны. В очень, очень далеком прошлом."
 
 msgid "wear_Pants_mummy_desca"
-msgstr "Защита от ракетниц +7%"
+msgstr "Защита от дробовиков +4%"
 
 msgid "wear_Boots_mummy_name"
 msgstr "Пескоходы"
@@ -5716,7 +5716,7 @@ msgid "wear_Boots_mummy_desc"
 msgstr "В бальзамических бинтах ноги не потеют и не обжигаются об раскаленный на жаре песок."
 
 msgid "wear_Boots_mummy_desca"
-msgstr "Большой бонус к прыжку после выстрела из дробовика"
+msgstr "Большой бонус к прыжку после выстрела из дробовика\nЗащита от гранатометов +3%\nЗащита от ракетниц +3%"
 
 msgid "wear_Others_skrab_name"
 msgstr "Скарабеус Революцус"
@@ -5725,7 +5725,7 @@ msgid "wear_Others_skrab_desc"
 msgstr "Редкий вид жуков, по слухам приносящих удачу в воинском деле."
 
 msgid "wear_Others_skrab_desca"
-msgstr "Урон автоматов, дробовиков и снайперок\nна средней дистанции +3"
+msgstr "Урон всех DOT-эффектов +2 за тик"
 
 msgid "wear_Boots_skeleton_name"
 msgstr "Смертоходы"
@@ -5860,7 +5860,7 @@ msgid "wear_Masks_gasmask01_desc"
 msgstr "Защитная маска, элемент экипировки войск Федерации, берегущая не только дыхательные пути, но и голову в целом."
 
 msgid "wear_Masks_gasmask01_desca"
-msgstr "Защита от снайперок +5%"
+msgstr "Защита от пистолетов +5%"
 
 msgid "wear_Masks_gasmask02_name"
 msgstr "Горыныч"
@@ -5869,7 +5869,7 @@ msgid "wear_Masks_gasmask02_desc"
 msgstr "Маска-фильтр, элемент экипировки войск Красного Фронта, защищающая бойцов от химических и от обычных атак."
 
 msgid "wear_Masks_gasmask02_desca"
-msgstr "Защита от снайперок +4%\nЗащита от пистолетов +2%"
+msgstr "Защита от пистолетов +5%"
 
 msgid "wear_Masks_aviaglass_name"
 msgstr "Кобра"
@@ -5887,7 +5887,7 @@ msgid "wear_Hats_tactichelm01_desc"
 msgstr "Тактический шлем спецназа Федерации – один из лучших защитных шлемов постреволюционной эпохи."
 
 msgid "wear_Hats_tactichelm01_desca"
-msgstr "Защита от снайперок +4%\nзащита от автоматов +4%"
+msgstr "Защита от снайперок +5%"
 
 msgid "wear_Hats_tactichelm02_name"
 msgstr "Комбат"
@@ -5896,7 +5896,7 @@ msgid "wear_Hats_tactichelm02_desc"
 msgstr "Защищает твою голову так же надежно, как командиры батальонов Красного Фронта Воинский Устав."
 
 msgid "wear_Hats_tactichelm02_desca"
-msgstr "Защита от огнеметов +5%\nзащита от автоматов +5%"
+msgstr "Защита от снайперок +5%"
 
 msgid "wear_Hats_milcap01_name"
 msgstr "Кроко"
@@ -5923,7 +5923,7 @@ msgid "wear_Hats_milcap03_desc"
 msgstr "Защитная кепка для ведения боевых операций в пустынных районах. Маскирует среди песков и защищает от палящего солнца и пуль."
 
 msgid "wear_Hats_milcap03_desca"
-msgstr "Защита от пистолетов +6%\nзащита от автоматов +6%"
+msgstr "Защита от снайперок +5%"
 
 msgid "wear_Boots_tactical01_name"
 msgstr "Армейцы"
@@ -5932,7 +5932,7 @@ msgid "wear_Boots_tactical01_desc"
 msgstr "Удобная и практичная обувь, созданная по спецзаказу для оснащения лучших бойцов Контра Сити."
 
 msgid "wear_Boots_tactical01_desca"
-msgstr "Большой бонус к прыжку после выстрела из дробовика."
+msgstr "Большой бонус к прыжку после выстрела из дробовика.\nЗащита от гранатометов +4%\nЗащита от ракетниц +4%"
 
 msgid "wear_Boots_tactical02_name"
 msgstr "Сверхпроходимец"
@@ -5941,7 +5941,7 @@ msgid "wear_Boots_tactical02_desc"
 msgstr "Эксклюзивная обувь, которая не подведет даже во время самых жарких боев в самых суровых условиях."
 
 msgid "wear_Boots_tactical02_desca"
-msgstr "Бонус к прыжку после выстрела из дробовика\nнемного меньше, чем у ботинок "Армейцы".\nЗащита от пистолетов +2%"
+msgstr "Бонус к прыжку после выстрела из дробовика, немного меньше, чем у Армейцев.\nЗащита от гранатометов +3%\nЗащита от ракетниц +5%"
 
 msgid "wear_Gloves_tactical01_name"
 msgstr "Кожчатки"
@@ -5950,7 +5950,7 @@ msgid "wear_Gloves_tactical01_desc"
 msgstr "Перчатки из специальной кожи, хорошо защищающие руки и обеспечивающие надежную и мертвую хватку."
 
 msgid "wear_Gloves_tactical01_desca"
-msgstr "Защита от оружия ближнего боя +7%"
+msgstr "Защита от оружия ближнего боя +12%"
 
 msgid "wear_Gloves_tactical02_name"
 msgstr "Целокулаки"
@@ -5959,7 +5959,7 @@ msgid "wear_Gloves_tactical02_desc"
 msgstr "Отличный элемент защиты – высокопрочные перчатки для тех, кто хочет всегда быть уверенным в твердости рук."
 
 msgid "wear_Gloves_tactical02_desca"
-msgstr "Защита от оружия ближнего боя +8%"
+msgstr "Защита от оружия ближнего боя +12%"
 
 msgid "wear_Pants_tactic01_name"
 msgstr "Вороные ноги"
@@ -5968,7 +5968,7 @@ msgid "wear_Pants_tactic01_desc"
 msgstr "Штаны, рассчитанные на то, чтобы быть максимально прочными и удобными как в военное, так и в мирное время."
 
 msgid "wear_Pants_tactic01_desca"
-msgstr "Защита от ракетниц +10%"
+msgstr "Защита от дробовиков +6%"
 
 msgid "wear_Shirts_tactic01_name"
 msgstr "Броня "Ворон""
@@ -5977,7 +5977,7 @@ msgid "wear_Shirts_tactic01_desc"
 msgstr "Бронежилет спецотряда бойцов, специализирующихся на ночном проникновении на вражескую территорию и диверсионных вылазках."
 
 msgid "wear_Shirts_tactic01_desca"
-msgstr "Броня +15"
+msgstr "Броня +15\nЗащита от пулеметов +10%"
 
 msgid "wear_Pants_tactic02_name"
 msgstr "Спецком"
@@ -5986,7 +5986,7 @@ msgid "wear_Pants_tactic02_desc"
 msgstr "Специальный многофункциональный камуфляж для ведения боевых действий, поддерживающий любые виды навесного и сопутствующего снаряжения."
 
 msgid "wear_Pants_tactic02_desca"
-msgstr "Защита от ракетниц +10%\nЗащита от гранатометов +2%"
+msgstr "Защита от дробовиков +6%"
 
 msgid "wear_Shirts_tactic02_name"
 msgstr "Развед"
@@ -5995,7 +5995,7 @@ msgid "wear_Shirts_tactic02_desc"
 msgstr "Броня разведчиков и пограничников, отлично защищающая как в городских, так и в природных условиях."
 
 msgid "wear_Shirts_tactic02_desca"
-msgstr "Броня +20"
+msgstr "Броня +15\nЗащита от пулеметов +10%"
 
 msgid "wear_Pants_tactic03_name"
 msgstr "Урбаны"
@@ -6022,7 +6022,7 @@ msgid "wear_Pants_tactic04_desc"
 msgstr "Камуфляжные штаны, в которых велись боевые действия на восточных границах Федерации и Красного Фронта."
 
 msgid "wear_Pants_tactic04_desca"
-msgstr "Защита от ракетниц +12%"
+msgstr "Защита от дробовиков +6%"
 
 msgid "wear_Shirts_tactic04_name"
 msgstr "Саванн"
@@ -6031,7 +6031,7 @@ msgid "wear_Shirts_tactic04_desc"
 msgstr "Разработанный еще до Новой Революции для битв в пустынных районах и саванне, этот бронежилет и поныне сохраняет жизнь многим солдатам обеих фракций."
 
 msgid "wear_Shirts_tactic04_desca"
-msgstr "Броня +15\nЗдоровье +1%\nЗащита от гранатометов +2%"
+msgstr "Броня +17"
 
 msgid "wear_Hats_Witchhat_name"
 msgstr "Ведьмач"
@@ -6085,7 +6085,7 @@ msgid "wear_Heads_spec03_desc"
 msgstr "Сразу видно, что с этим весельчаком шутки плохи, если не сказать – смертельно опасны."
 
 msgid "wear_Heads_spec03_desca"
-msgstr "Защита от всех типов оружия +5%"
+msgstr "Защита от всех типов оружия +4%"
 
 msgid "wear_Hats_santa_name"
 msgstr "Морозко"
@@ -6400,7 +6400,7 @@ msgid "wear_Hats_tacticalB01_desc"
 msgstr "Федерация ревностно хранит секрет уникального соединения кевлара и металла, использующегося при изготовлении этой каски."
 
 msgid "wear_Hats_tacticalB01_desca"
-msgstr "2% защита от оружия ближнего боя\n+5% защита от пистолетов\n+5% защита от снайперок"
+msgstr "Защита от снайперок +8%"
 
 msgid "wear_Shirts_tacticB01_name"
 msgstr "Бронников"
@@ -6409,7 +6409,7 @@ msgid "wear_Shirts_tacticB01_desc"
 msgstr "Защитное средство, позволяющее бойцам отряда "Дельта" выживать даже после довольно плотного огня."
 
 msgid "wear_Shirts_tacticB01_desca"
-msgstr "Броня +20\n+2% защита от гранатометов"
+msgstr "Броня +20\nЗащита от пулеметов +14%\nЗащита от дробовиков +2%\nЗащита от автоматов +1%"
 
 msgid "wear_Pants_tacticB01_name"
 msgstr "Протекторы"
@@ -6418,7 +6418,7 @@ msgid "wear_Pants_tacticB01_desc"
 msgstr "Прекрасная защита ног, не стесняющая движений."
 
 msgid "wear_Pants_tacticB01_desca"
-msgstr "+7% защита от дробовиков\n+3% защита от гранатометов."
+msgstr "Защита от дробовиков +14%"
 
 msgid "wear_Gloves_tacticalB01_name"
 msgstr "Рукостражи"
@@ -6427,7 +6427,7 @@ msgid "wear_Gloves_tacticalB01_desc"
 msgstr "Эти перчатки - словно вторая кожа, так они легки и гибки."
 
 msgid "wear_Gloves_tacticalB01_desca"
-msgstr "+8 % защита от оружия ближнего боя"
+msgstr "Защита от оружия ближнего боя +18%"
 
 msgid "wear_Boots_tacticalB01_name"
 msgstr "Дельтовики"
@@ -6436,7 +6436,7 @@ msgid "wear_Boots_tacticalB01_desc"
 msgstr "Специальная обувь, в которой удобно передвигаться по любому типу ландшафта."
 
 msgid "wear_Boots_tacticalB01_desca"
-msgstr "+1% к скорости передвижения\n+2% защита от автоматов\nВыше среднего бонус к прыжку после выстрела из дробовика"
+msgstr "Выше среднего бонус к прыжку после выстрела из дробовика\nЗащита от гранатометов +7%\nЗащита от ракетниц +7%"
 
 msgid "wear_Others_smertik_name"
 msgstr "Контраситивец"
@@ -6445,7 +6445,7 @@ msgid "wear_Others_smertik_desc"
 msgstr "Армейский жетон бойца Контра Сити."
 
 msgid "wear_Others_smertik_desca"
-msgstr "Урон на средней дистанции\nавтоматы +4\nдробовики +4\nснайперки +4"
+msgstr "Урон в голову +1"
 
 msgid "wear_Hats_capB04_name"
 msgstr "КЭпка"
@@ -6454,7 +6454,7 @@ msgid "wear_Hats_capB04_desc"
 msgstr "Традиционный головной убор членов банд Контра Сити."
 
 msgid "wear_Hats_capB04_desca"
-msgstr "+5% защита от пистолетов\n+5% защита от снайперок"
+msgstr "Защита от снайперок +7%"
 
 msgid "wear_Shirts_hoodB03_name"
 msgstr "Кофтец"
@@ -6463,7 +6463,7 @@ msgid "wear_Shirts_hoodB03_desc"
 msgstr "Настоящий уличный боец не боится показывать, что с ним лучше не связываться."
 
 msgid "wear_Shirts_hoodB03_desca"
-msgstr "Броня +20\n+2% защита от гранатометов"
+msgstr "Броня +20\nЗащита от пулеметов +12%"
 
 msgid "wear_Pants_sportB03_name"
 msgstr "Спортивки"
@@ -6472,7 +6472,7 @@ msgid "wear_Pants_sportB03_desc"
 msgstr "Штаны, в которых одинаково удобно заниматься спортом, лезть в драку и даже в военизированные стычки."
 
 msgid "wear_Pants_sportB03_desca"
-msgstr "+5% защита от дробовиков\n+5% защита от гранатометов"
+msgstr "Защита от дробовиков +8%\nЗащита от снайперок +1%"
 
 msgid "wear_Boots_sneakV2B05_name"
 msgstr "Кросы"
@@ -6481,7 +6481,7 @@ msgid "wear_Boots_sneakV2B05_desc"
 msgstr "Идти по пути к победе лучше в удобной обуви!"
 
 msgid "wear_Boots_sneakV2B05_desca"
-msgstr "+2% защита от автоматов\n+1% к скорости передвижения\nВыше среднего бонус к прыжку после выстрела из дробовика"
+msgstr "Выше среднего бонус к прыжку после выстрела из дробовика\nЗащита от гранатометов +6%\nЗащита от ракетниц +6%"
 
 msgid "wear_Others_badboy_name"
 msgstr "Значок "Плохиш""
@@ -6490,7 +6490,7 @@ msgid "wear_Others_badboy_desc"
 msgstr "Значок, как бы намекающий, что станется с обидчиком."
 
 msgid "wear_Others_badboy_desca"
-msgstr "Урон на средней дистанции\nавтоматы +4\nдробовики +4\nснайперки +4"
+msgstr "Урон тяжёлых пистолетов «Пустынный Орёл» и «Сокол» +10"
 
 msgid "wear_Masks_maskB01_name"
 msgstr "Адский хоккеист"
@@ -6499,7 +6499,7 @@ msgid "wear_Masks_maskB01_desc"
 msgstr "Маска, предназначенная не для защиты от шайбы, но для защиты от ударов."
 
 msgid "wear_Masks_maskB01_desca"
-msgstr "+5% защита от снайперок\n+1% защита от пистолетов"
+msgstr "Защита от пистолетов +7%"
 
 msgid "wear_Hats_capB08_name"
 msgstr "Крутокеп"
@@ -6508,7 +6508,7 @@ msgid "wear_Hats_capB08_desc"
 msgstr "Кепка, до начала военных действий в Контра Сити, бывшая популярной у "тусовщиков""
 
 msgid "wear_Hats_capB08_desca"
-msgstr "+4% защита от автоматов\n+3% защита от пулеметов"
+msgstr "Защита от снайперок +4%"
 
 msgid "wear_Masks_bandB03_name"
 msgstr "Оно"
@@ -6517,7 +6517,7 @@ msgid "wear_Masks_bandB03_desc"
 msgstr "Едкий оскал совсем недоброго весельчака."
 
 msgid "wear_Masks_bandB03_desca"
-msgstr "+1% защита от пистолетов\n+5% защита от снайперок"
+msgstr "Защита от пистолетов +6%"
 
 msgid "wear_Masks_bandB07_name"
 msgstr "Насмешник"
@@ -6526,7 +6526,7 @@ msgid "wear_Masks_bandB07_desc"
 msgstr "Только те, кто уверен в своих силах, может носить такую вызывающую бандану."
 
 msgid "wear_Masks_bandB07_desca"
-msgstr "+3% защита от снайперок\n+3% защита от автоматов"
+msgstr "Защита от пистолетов +4%"
 
 msgid "wear_Shirts_hoodB08_name"
 msgstr "Знаток"
@@ -6535,7 +6535,7 @@ msgid "wear_Shirts_hoodB08_desc"
 msgstr "Знаток военного и боевого искусств."
 
 msgid "wear_Shirts_hoodB08_desca"
-msgstr "+5% защита от огнеметов\nБроня +20"
+msgstr "Броня +15\nЗащита от пулеметов +7%"
 
 msgid "wear_Shirts_hoodB10_name"
 msgstr "Зеленосмерть"
@@ -6544,7 +6544,7 @@ msgid "wear_Shirts_hoodB10_desc"
 msgstr "На этой кофте единение зеленого - цвета природы, и черно-белого - цвета судьбы."
 
 msgid "wear_Shirts_hoodB10_desca"
-msgstr "Броня +20\nЗдоровье +1%\n+2% защита от гранатометов"
+msgstr "Броня +20\nЗащита от пулеметов +12%"
 
 msgid "wear_Pants_sportB08_name"
 msgstr "Омеги"
@@ -6553,7 +6553,7 @@ msgid "wear_Pants_sportB08_desc"
 msgstr "Штаны от одного из самых популярных в Контра Сити производителей спортивной одежды."
 
 msgid "wear_Pants_sportB08_desca"
-msgstr "+8% защита от ракетниц\n+5% защита от дробовиков"
+msgstr "Защита от дробовиков +4%"
 
 msgid "wear_Pants_sportB10_name"
 msgstr "Травник"
@@ -6562,7 +6562,7 @@ msgid "wear_Pants_sportB10_desc"
 msgstr "В таких штанах сложно укрыться на поле боя, но те, кто в них, обычно и не прячутся от врагов."
 
 msgid "wear_Pants_sportB10_desca"
-msgstr "+12% защита от ракетниц"
+msgstr "Защита от дробовиков +8%"
 
 msgid "wear_Boots_sneakV2B02_name"
 msgstr "Оранж"
@@ -6571,7 +6571,7 @@ msgid "wear_Boots_sneakV2B02_desc"
 msgstr "Модная обувь среди тех, кто ценит не только практичность, но и стиль."
 
 msgid "wear_Boots_sneakV2B02_desca"
-msgstr "Выше среднего бонус к прыжку после выстрела из дробовика"
+msgstr "Выше среднего бонус к прыжку после выстрела из дробовика\nЗащита от гранатометов +3%\nЗащита от ракетниц +3%"
 
 msgid "wear_Boots_sneakV2B06_name"
 msgstr "Кислоходы"
@@ -6580,7 +6580,7 @@ msgid "wear_Boots_sneakV2B06_desc"
 msgstr "Изначально предназначенные для работы в загрязненных районах города, сейчас это - обувь тех, кто не боится темных закоулков Контра Сити."
 
 msgid "wear_Boots_sneakV2B06_desca"
-msgstr "+2% к скорости передвижения\n+1% защита от автоматов\nВыше среднего бонус к прыжку после выстрела из дробовика"
+msgstr "Выше среднего бонус к прыжку после выстрела из дробовика.\nЗащита от гранатометов +6%\nЗащита от ракетниц +4%"
 
 msgid "wear_Hats_hatB08_name"
 msgstr "Костелоб"
@@ -6589,7 +6589,7 @@ msgid "wear_Hats_hatB08_desc"
 msgstr "Головной убор, защитные свойства которого манят не только спортсменов, но и бойцов."
 
 msgid "wear_Hats_hatB08_desca"
-msgstr "+6% защита от пистолетов\n+4% защита от снайперок"
+msgstr "Защита от снайперок +6%"
 
 msgid "wear_Heads_spec04_name"
 msgstr "Калавера"
@@ -6664,6 +6664,15 @@ msgstr "Можно без опаски смотреть на солнце!"
 
 msgid "wear_Masks_googB01_desca"
 msgstr "+3% защита от автоматов\n+3% защита от снайперок"
+
+msgid "wear_Boots_sneakV2B08_name"
+msgstr "Змееступы"
+
+msgid "wear_Boots_sneakV2B08_desc"
+msgstr "Ступай бесшумно и оставляй врагам только след на песке."
+
+msgid "wear_Boots_sneakV2B08_desca"
+msgstr "Бонус к прыжку после выстрела из дробовика\nЗащита от гранатометов +7%\nЗащита от ракетниц +5%"
 
 msgid "wear_Boots_sneakV2B07_name"
 msgstr "Красноходы"
@@ -6885,7 +6894,7 @@ msgid "wear_Masks_maskB02_desc"
 msgstr "Когда начинаешь видеть только цифры."
 
 msgid "wear_Masks_maskB02_desca"
-msgstr "+4% защита от снайперок\n+3% защита от ракетницы "Троллебузина""
+msgstr "Защита от пистолетов +7%"
 
 msgid "wear_Shirts_hoodB05_name"
 msgstr "Магистральный Кожух"
@@ -6894,7 +6903,7 @@ msgid "wear_Shirts_hoodB05_desc"
 msgstr "Правильное распределение потоков по всему телу."
 
 msgid "wear_Shirts_hoodB05_desca"
-msgstr "+20 к броне\n+7% к здоровью"
+msgstr "Броня +20\nЗащита от пулеметов +10%\nЗащита от огнеметов +20%"
 
 msgid "wear_Pants_sportB05_name"
 msgstr "Световые Демодуляторы"
@@ -6903,7 +6912,7 @@ msgid "wear_Pants_sportB05_desc"
 msgstr "Когда импульс заставляет двигаться быстрее."
 
 msgid "wear_Pants_sportB05_desca"
-msgstr "+8% защита от ракетниц\n+8% защита от дробовиков"
+msgstr "Защита от дробовиков +8%"
 
 msgid "wear_Boots_sneakV2B04_name"
 msgstr "Дуплекскроссы"
@@ -6912,7 +6921,7 @@ msgid "wear_Boots_sneakV2B04_desc"
 msgstr "Для безопасного преодоления программных ловушек."
 
 msgid "wear_Boots_sneakV2B04_desca"
-msgstr "+3% защита от автоматов\n+1% к скорости"
+msgstr "Большой бонус к прыжку после выстрела из дробовика.\nЗащита от гранатометов +6%\nЗащита от ракетниц +6%"
 
 msgid "wear_Hats_hatB01_name"
 msgstr "Авторитет"
@@ -6930,7 +6939,7 @@ msgid "wear_Masks_bandB05_desc"
 msgstr "Разгоняешь противников одним своим видом."
 
 msgid "wear_Masks_bandB05_desca"
-msgstr "+3% защита от автоматов\n+3% защита от ракетниц"
+msgstr "Защита от пистолетов +6%"
 
 msgid "wear_Shirts_hoodB01_name"
 msgstr "Кофта Убежища"
@@ -6939,7 +6948,7 @@ msgid "wear_Shirts_hoodB01_desc"
 msgstr "В этой кофте удобно отправляться навстречу приключениям."
 
 msgid "wear_Shirts_hoodB01_desca"
-msgstr "+5% защита от гранатомета\n+20 к броне"
+msgstr "Броня +20\nЗащита от пулеметов +12%"
 
 msgid "wear_Pants_sportB01_name"
 msgstr "Синяки"
@@ -6948,7 +6957,7 @@ msgid "wear_Pants_sportB01_desc"
 msgstr "Не оставляют змеям ни единого шанса для укуса."
 
 msgid "wear_Pants_sportB01_desca"
-msgstr "+10% защита от пистолетов\n+3% защита от ракетниц\n+5% защита от дробовиков"
+msgstr "Защита от дробовиков +8%"
 
 msgid "wear_Boots_sneakV2B10_name"
 msgstr "Лаймабутсы"
@@ -6957,7 +6966,7 @@ msgid "wear_Boots_sneakV2B10_desc"
 msgstr "Для свежего контраста с пыльной дорогой."
 
 msgid "wear_Boots_sneakV2B10_desca"
-msgstr "Большой бонус к прыжку после выстрела из дробовика\n+2% к скорости\n+3% защита от автоматов"
+msgstr "Большой бонус к прыжку после выстрела из дробовика.\nЗащита от гранатометов +5%\nЗащита от ракетниц +5%"
 
 #New Сет Киборг и Странник end
 
@@ -6970,7 +6979,7 @@ msgid "wear_Masks_bandB01_desc"
 msgstr "Протестуй против системы."
 
 msgid "wear_Masks_bandB01_desca"
-msgstr "+3% защита от снайперок\n+3% защита от автоматов"
+msgstr "Защита от пистолетов +8%"
 
 msgid "wear_Shirts_hoodB04_name"
 msgstr "Ядовик"
@@ -6979,7 +6988,7 @@ msgid "wear_Shirts_hoodB04_desc"
 msgstr "Теперь они - жертвы."
 
 msgid "wear_Shirts_hoodB04_desca"
-msgstr "+2% защита от пистолетов\n+20 к броне"
+msgstr "Броня +20\nЗащита от пулеметов +5%\nЗащита от снайперок +2%"
 
 msgid "wear_Pants_sportB04_name"
 msgstr "Проходимки"
@@ -6988,7 +6997,7 @@ msgid "wear_Pants_sportB04_desc"
 msgstr "Выручают в любую погоду."
 
 msgid "wear_Pants_sportB04_desca"
-msgstr "+5% защита от ракетниц\n+5% защита от гранатометов"
+msgstr "Защита от дробовиков +10%"
 
 msgid "wear_Hats_capB07_name"
 msgstr "Накепер"
@@ -6997,7 +7006,7 @@ msgid "wear_Hats_capB07_desc"
 msgstr "И тебя не так просто обезвредить."
 
 msgid "wear_Hats_capB07_desca"
-msgstr "+2% защита от автоматов\n+7% защита от снайперских винтовок"
+msgstr "Защита от снайперок +7%"
 
 msgid "wear_Backpacks_snake01_name"
 msgstr "Факир"
@@ -7006,7 +7015,7 @@ msgid "wear_Backpacks_snake01_desc"
 msgstr "Заставь врагов плясать под свою дудку, как факир змей!"
 
 msgid "wear_Backpacks_snake01_desca"
-msgstr "+10% защита от автоматов"
+msgstr "Защита от автоматов +9%"
 
 #New Сет Змеелов end
 
@@ -7038,6 +7047,15 @@ msgstr "Проверенные временем прочные джинсы."
 
 msgid "wear_Pants_jeansB03_desca"
 msgstr "+10% защита от ракетниц\n+10% защита от оружия ближнего боя"
+
+msgid "wear_Gloves_wristwrapB02_name"
+msgstr "Зелёный захват"
+
+msgid "wear_Gloves_wristwrapB02_desc"
+msgstr "Плотные бинты для кулачного боя. Надёжно держатся на руках и смягчают удары битой."
+
+msgid "wear_Gloves_wristwrapB02_desca"
+msgstr "Защита от оружия ближнего боя +14%"
 
 msgid "wear_Gloves_wristwrapB03_name"
 msgstr "Набивалы"
@@ -7077,7 +7095,7 @@ msgid "wear_Hats_avenger_desc"
 msgstr "Дополняет твою стильную кофту."
 
 msgid "wear_Hats_avenger_desca"
-msgstr "+6% защита от автоматов\n+6% защита от дробовиков"
+msgstr "Защита от снайперок +9%"
 
 msgid "wear_Masks_avenger_name"
 msgstr "Синебанданник"
@@ -7086,7 +7104,7 @@ msgid "wear_Masks_avenger_desc"
 msgstr "Закрываешь лицо, чтобы никто не прерывал цепочку отмщений."
 
 msgid "wear_Masks_avenger_desca"
-msgstr "+5% защита от снайперок\n+1% к здоровью"
+msgstr "Защита от пистолетов +9%\nЗащита от снайперок +2%"
 
 msgid "wear_Shirts_avenger_name"
 msgstr "Мститель"
@@ -7095,7 +7113,7 @@ msgid "wear_Shirts_avenger_desc"
 msgstr "Крылатый синий круг не терпит присутствия красного."
 
 msgid "wear_Shirts_avenger_desca"
-msgstr "+5% защита от пулеметов\n+2% защита от автоматов\n+20 к броне\n+2% к здоровью"
+msgstr "Броня +20\nЗащита от пулеметов +16%\nЗащита от автоматов +2%\nЗащита от снайперок +1%"
 
 msgid "wear_Pants_avenger_name"
 msgstr "Полосоштанники"
@@ -7104,7 +7122,7 @@ msgid "wear_Pants_avenger_desc"
 msgstr "Удобные и четкие. Обогрев в комплекте."
 
 msgid "wear_Pants_avenger_desca"
-msgstr "+8% защита от ракетниц\n+8% защита от гранатометов\n+5% защита от пистолетов"
+msgstr "Защита от дробовиков +14%\nЗащита от гранатометов +2%"
 
 msgid "wear_Gloves_avenger_name"
 msgstr "Лазурбитки"
@@ -7113,7 +7131,7 @@ msgid "wear_Gloves_avenger_desc"
 msgstr "Можно эффективно ставить большие синяки."
 
 msgid "wear_Gloves_avenger_desca"
-msgstr "+6% защита от оружия ближнего боя\n+3% защита от пистолетов"
+msgstr "Защита от оружия ближнего боя +20%\nЗащита от пулеметов +16%\nЗащита от автоматов +2%\nЗащита от снайперок +1%"
 
 msgid "wear_Boots_avenger_name"
 msgstr "СиньДикаты"
@@ -7122,7 +7140,7 @@ msgid "wear_Boots_avenger_desc"
 msgstr "Фирма для тех, кто знает толк в стиле."
 
 msgid "wear_Boots_avenger_desca"
-msgstr "+3% защита от снайперок\nБольшой бонус к прыжку после выстрела из дробовика"
+msgstr "Большой бонус к прыжку после выстрела из дробовика\nЗащита от гранатометов +10%\nЗащита от ракетниц +8%"
 
 msgid "wear_Others_spinblue_name"
 msgstr "Спиннер Легендарного"
@@ -7131,7 +7149,7 @@ msgid "wear_Others_spinblue_desc"
 msgstr "Признак мастерства"
 
 msgid "wear_Others_spinblue_desca"
-msgstr "Урон на средней дистанции:\nснайперки +3\nдробовиков +6\nавтоматов +5"
+msgstr "Урон снайперок +7"
 
 #New Сет Мститель end
 
@@ -7144,7 +7162,7 @@ msgid "wear_Hats_hatB06_desc"
 msgstr "Когда голова с коротким ежиком сильно мерзнет."
 
 msgid "wear_Hats_hatB06_desca"
-msgstr "+6% защита от автоматов\n+3% защита от дробовиков\n+3% защита от огнеметов"
+msgstr "Защита от снайперок +7%"
 
 msgid "wear_Masks_bandB04_name"
 msgstr "Задира"
@@ -7153,7 +7171,7 @@ msgid "wear_Masks_bandB04_desc"
 msgstr "Даже если спрятал лицо, все увидят твой ехидный смех."
 
 msgid "wear_Masks_bandB04_desca"
-msgstr "+5% защита от автоматов\n+2% защита от пистолетов\n+2% защита от дробовиков"
+msgstr "Защита от пистолетов +7%"
 
 msgid "wear_Shirts_hoodB06_name"
 msgstr "Колледжтим"
@@ -7162,7 +7180,7 @@ msgid "wear_Shirts_hoodB06_desc"
 msgstr "Пусть все знают, что ты капитан команды."
 
 msgid "wear_Shirts_hoodB06_desca"
-msgstr "+2% защита от автоматов\n+5% защита от оружия ближнего боя\n+20 к броне\n+2% к здоровью"
+msgstr "Броня +20\nЗащита от пулеметов +5%\nЗащита от автоматов +1%"
 
 msgid "wear_Pants_sportB06_name"
 msgstr "Штаны братства"
@@ -7171,7 +7189,7 @@ msgid "wear_Pants_sportB06_desc"
 msgstr "Когда брюки - для ботаников."
 
 msgid "wear_Pants_sportB06_desca"
-msgstr "+7% защита от гранатометов\n+10% защита от дробовиков"
+msgstr "Защита от дробовиков +10%"
 
 msgid "wear_Boots_zadira_name"
 msgstr "Кростильники"
@@ -7180,7 +7198,7 @@ msgid "wear_Boots_zadira_desc"
 msgstr "Можно даже наподдать, пока не видит директор."
 
 msgid "wear_Boots_zadira_desca"
-msgstr "+4% защита от автоматов\n+2% защита от оружия ближнего боя\n+1% к скорости\nБольшой бонус к прыжку после выстрела из дробовика"
+msgstr "Большой бонус к прыжку после выстрела из дробовика\nЗащита от гранатометов +5%\nЗащита от ракетниц +7%"
 
 msgid "wear_Others_burger_name"
 msgstr "Сочный бургер"
@@ -7189,7 +7207,7 @@ msgid "wear_Others_burger_desc"
 msgstr "Еще вкуснее, если отобрал его у того заучки"
 
 msgid "wear_Others_burger_desca"
-msgstr "Урон на средней дистанции:\nснайперки +6\nгранатометов +6\nавтоматов +4"
+msgstr "+4 к здоровью"
 
 #New Сет Задира end
 
@@ -7220,7 +7238,7 @@ msgid "wear_Masks_klavaB01_desc"
 msgstr "Последний образ во тьме для убитых тобой врагов."
 
 msgid "wear_Masks_klavaB01_desca"
-msgstr "+7% защита от ракетниц\n+2% защита от дробовиков"
+msgstr "Защита от пистолетов +8%"
 
 msgid "wear_Shirts_prizrak_name"
 msgstr "Призрак"
@@ -7229,7 +7247,7 @@ msgid "wear_Shirts_prizrak_desc"
 msgstr ""
 
 msgid "wear_Shirts_prizrak_desca"
-msgstr "+10% защита от ракетниц\n+4% защита от автоматов\n+1% защита от дробовиков\n+20 к броне\n+4% к здоровью"
+msgstr "Броня +20\nЗащита от пулеметов +14%\nЗащита от пистолетов +2%\nЗащита от автоматов +1%"
 
 msgid "wear_Pants_prizrak_name"
 msgstr "Камомикры"
@@ -7238,7 +7256,7 @@ msgid "wear_Pants_prizrak_desc"
 msgstr "Камуфляжное передвижение среди бетонных коробок."
 
 msgid "wear_Pants_prizrak_desca"
-msgstr "+10% защита от гранатометов\n+8% защита от дробовиков"
+msgstr "Защита от дробовиков +12%"
 
 msgid "wear_Gloves_prizrak_name"
 msgstr "Твердохваты"
@@ -7247,7 +7265,7 @@ msgid "wear_Gloves_prizrak_desc"
 msgstr "В них крепко хватаешь и после резко и с хрустом сворачиваешь."
 
 msgid "wear_Gloves_prizrak_desca"
-msgstr "+3% защита от ракетниц\n+5% защита от гранатометов"
+msgstr "Защита от оружия ближнего боя +18%"
 
 msgid "wear_Boots_prizrak_name"
 msgstr "Бесшуберцы"
@@ -7256,7 +7274,7 @@ msgid "wear_Boots_prizrak_desc"
 msgstr "Очень тихая поступь обеспечена."
 
 msgid "wear_Boots_prizrak_desca"
-msgstr "+1% защита от снайперок\n+3% к скорости\nБольшой бонус к прыжку после выстрела из дробовика"
+msgstr "Большой бонус к прыжку после выстрела из дробовика\nЗащита от гранатометов +8%\nЗащита от ракетниц +8%"
 
 #New Сет Призрак end
 
@@ -7376,7 +7394,7 @@ msgid "wear_Hats_stalker_desc"
 msgstr "Укрывает от дождя вражеских пуль."
 
 msgid "wear_Hats_stalker_desca"
-msgstr "+5% защита от снайперок\n+5% защита от дробовиков\n+2% к здоровью"
+msgstr "Защита от снайперок +8%"
 
 msgid "wear_Masks_stalkergasmask_name"
 msgstr "Антирад"
@@ -7385,7 +7403,7 @@ msgid "wear_Masks_stalkergasmask_desc"
 msgstr "Секретная разработка федерации."
 
 msgid "wear_Masks_stalkergasmask_desca"
-msgstr "+5% защита от снайперок\n+5% защита от ракетниц\n+1% к здоровью"
+msgstr "Защита от пистолетов +8%\nИммунитет к периодическому урону от эффекта «Яд»"
 
 msgid "wear_Shirts_stalker_name"
 msgstr "Разрушитель"
@@ -7394,7 +7412,7 @@ msgid "wear_Shirts_stalker_desc"
 msgstr "Артефакт прямиком из Чернобыля."
 
 msgid "wear_Shirts_stalker_desca"
-msgstr "+15% защита от снайперок\n+4% защита от автоматов\n+5% защита от огнеметов\n+20 к броне"
+msgstr "Броня +20\nЗащита от пулеметов +14%\nЗащита от снайперок +1%"
 
 msgid "wear_Pants_stalker_name"
 msgstr "Милитарники"
@@ -7403,7 +7421,7 @@ msgid "wear_Pants_stalker_desc"
 msgstr "Кевларовые штаны. Не только греют, но и защищают."
 
 msgid "wear_Pants_stalker_desca"
-msgstr "+15% защита от снайперок\n+10% защита от дробовиков\n+5% защита от огнеметов"
+msgstr "Защита от дробовиков +10%\nЗащита от снайперок +1%\nЗащита от пистолетов +1%"
 
 msgid "wear_Gloves_stalker_name"
 msgstr "Нитриловые перчи"
@@ -7412,7 +7430,7 @@ msgid "wear_Gloves_stalker_desc"
 msgstr "Защита от любого вида лезвия."
 
 msgid "wear_Gloves_stalker_desca"
-msgstr "+4% защита от автоматов\n+5% защита от пистолетов\n+5% защита от дробовиков"
+msgstr "Защита от оружия ближнего боя +16%\nЗащита от снайперок +1%"
 
 msgid "wear_Boots_stalker_name"
 msgstr "Странники"
@@ -7421,7 +7439,7 @@ msgid "wear_Boots_stalker_desc"
 msgstr ""
 
 msgid "wear_Boots_stalker_desca"
-msgstr "+10% защита от ракетниц\n+10% защита от огнеметов\n+2% к скорости\nБольшой бонус к прыжку после выстрела из дробовика"
+msgstr "Большой бонус к прыжку после выстрела из дробовика\nЗащита от гранатометов +10%\nЗащита от ракетниц +4%"
 
 #New Сет Сталкер end
 
@@ -8680,7 +8698,7 @@ msgid "assemblage_2_name"
 msgstr "ВОРОН"
 
 msgid "assemblage_2_desca"
-msgstr "+15% защита от дробовиков\n+5% к Здоровью"
+msgstr "+8% защита от автоматов\n+8% защита от снайперок\n+8% защита от пистолетов\n+8% защита от дробовиков\nУрон автомата Наводка +1"
 
 msgid "assemblage_2_ndesc"
 msgstr ""
@@ -8689,7 +8707,7 @@ msgid "assemblage_3_name"
 msgstr "ВАНДАЛ"
 
 msgid "assemblage_3_desca"
-msgstr "+5% защита от дробовиков\nНебольшой бонус к прыжку после выстрела из дробовика"
+msgstr "+7% защита от автоматов\n+5% защита от пистолетов\n+5% защита от дробовиков\nУрон автомата Кладенец +1"
 
 msgid "assemblage_3_ndesc"
 msgstr ""
@@ -8698,7 +8716,7 @@ msgid "assemblage_4_name"
 msgstr "ШТУРМОВИК"
 
 msgid "assemblage_4_desca"
-msgstr "+5% защита от автоматов"
+msgstr "+5% защита от автоматов\n+7% защита от снайперок\n+5% защита от пистолетов\n+5% защита от дробовиков\nУрон снайперки Серп +7"
 
 msgid "assemblage_4_ndesc"
 msgstr ""
@@ -8707,7 +8725,7 @@ msgid "assemblage_5_name"
 msgstr "ЭКОТЕРРОР"
 
 msgid "assemblage_5_desca"
-msgstr "+5% защита от пистолетов\n+2% защита от гранатометов"
+msgstr "+6% защита от автоматов\n+6% защита от снайперок\n+5% защита от пистолетов\nУрон автомата ММ 16 +2"
 
 msgid "assemblage_5_ndesc"
 msgstr ""
@@ -8716,7 +8734,7 @@ msgid "assemblage_6_name"
 msgstr "БЕЛОВ"
 
 msgid "assemblage_6_desca"
-msgstr "+10% защита от снайперок\n+5% к Броне"
+msgstr "+8% защита от автоматов\n+8% защита от снайперок\n+6% защита от пистолетов\n+6% защита от дробовиков\nУрон снайперки Дальнобойщик +5"
 
 msgid "assemblage_6_ndesc"
 msgstr ""
@@ -8725,16 +8743,16 @@ msgid "assemblage_7_name"
 msgstr "МУМИЯ"
 
 msgid "assemblage_7_desca"
-msgstr "+5% защита от пистолетов\n+10% защита от огнеметов\n+5% к Здоровью\n+2% защиты от дробовиков"
+msgstr "+9% защита от автоматов\n+7% защита от снайперок\n+6% защита от пистолетов\n+6% защита от дробовиков\nУрон гранатомета Гадюка +7"
 
 msgid "assemblage_7_ndesc"
-msgstr ""
+msgstr "Получаемый от Примуса урон +10"
 
 msgid "assemblage_8_name"
 msgstr "РАЗВЕД"
 
 msgid "assemblage_8_desca"
-msgstr "+10% защиты от дробовиков\n+2% защита от снайперок\n+2% защита от оружия ближнего боя\n+5% к Здоровью"
+msgstr "+10% защита от автоматов\n+7% защита от снайперок\n+8% защита от пистолетов\n+8% защита от дробовиков\nУрон дробовика Сибиряк +7"
 
 msgid "assemblage_8_ndesc"
 msgstr ""
@@ -8761,7 +8779,7 @@ msgid "assemblage_11_name"
 msgstr "Бархан"
 
 msgid "assemblage_11_desca"
-msgstr "Урон снайперок на сред. дистанции +2\nЗащита от дробовиков +5%\nЗащита от снайперок +15%\n+5% к Здоровью"
+msgstr "+9% защита от автоматов\n+9% защита от снайперок\n+8% защита от пистолетов\n+8% защита от дробовиков\nУрон снайперки Писец +7"
 
 msgid "assemblage_11_ndesc"
 msgstr ""
@@ -8806,7 +8824,7 @@ msgid "assemblage_18_name"
 msgstr "Дельта"
 
 msgid "assemblage_18_desca"
-msgstr "+6% к Здоровью\n+10% защита от дробовиков\n+8% защита от автоматов\n+5% защита от огнеметов\n+7% защита от снайперок\nурон автоматов на дальней дистанции +3"
+msgstr "+10% защита от автоматов\n+10% защита от снайперок\n+12% защита от дробовиков\nУрон дробовика Кабан +10"
 
 msgid "assemblage_18_ndesc"
 msgstr ""
@@ -8815,7 +8833,7 @@ msgid "assemblage_19_name"
 msgstr "Луч"
 
 msgid "assemblage_19_desca"
-msgstr "+3% к Здоровью\n+3% защита от снайперок\n+5% защита от дробовиков\n+5% Защита от пулеметов\n увеличивает скорость передвижения"
+msgstr "+7% защита от автоматов\n+8% защита от снайперок\n+6% защита от пистолетов\n+6% защита от дробовиков\nУрон пистолета СверхДембель +3"
 
 msgid "assemblage_19_ndesc"
 msgstr ""
@@ -8824,7 +8842,7 @@ msgid "assemblage_20_name"
 msgstr "Плохиш"
 
 msgid "assemblage_20_desca"
-msgstr "+6% к Здоровью\n+10% защита от дробовиков\n+8% защита от автоматов\n+5% защита от огнеметов\n+7% защита от снайперок\nурон автоматов на дальней дистанции +3"
+msgstr "+11% защита от автоматов\n+9% защита от снайперок\n+10% защита от дробовиков\nУрон автомата Смертобой +1"
 
 msgid "assemblage_20_ndesc"
 msgstr ""
@@ -8833,7 +8851,7 @@ msgid "assemblage_21_name"
 msgstr "Кислотный воин"
 
 msgid "assemblage_21_desca"
-msgstr "+7% защита от автоматов\n+7% защита от дробовиков\n+3% защита от гранатометов\n+10% защита от снайперок\n+5% к Здоровью\nурон снайперок на средней дистанции +2"
+msgstr "+9% защита от автоматов\n+8% защита от снайперок\n+8% защита от пистолетов\n+8% защита от дробовиков\nУрон автомата Ликвидатор +1"
 
 msgid "assemblage_21_ndesc"
 msgstr ""
@@ -8892,7 +8910,7 @@ msgid "assemblage_27_name"
 msgstr "Киборг"
 
 msgid "assemblage_27_desca"
-msgstr "+10% защиты от пулеметов\n+12% защиты от снайперок\n+10% защиты от оружия ближнего боя\n+5% защиты от автоматов"
+msgstr "+9% защита от автоматов\n+8% защита от снайперок\n+8% защита от пистолетов\n+8% защита от дробовиков\nУрон пулемета Максимыч +3"
 
 msgid "assemblage_27_ndesc"
 msgstr ""
@@ -8901,7 +8919,7 @@ msgid "assemblage_28_name"
 msgstr "Странник"
 
 msgid "assemblage_28_desca"
-msgstr "+10% защиты от ручного\n+5% защиты от снайперок\n+10% защиты от ракетниц\n+5% защиты от снайперки Писец\nурон автоматов на дальней дистанции +2"
+msgstr "+9% защита от автоматов\n+9% защита от снайперок\n+8% защита от пистолетов\n+8% защита от дробовиков\nУрон снайперки Росомаха +7"
 
 msgid "assemblage_28_ndesc"
 msgstr ""
@@ -8910,7 +8928,7 @@ msgid "assemblage_29_name"
 msgstr "Змеелов"
 
 msgid "assemblage_29_desca"
-msgstr "+10% защиты от пулеметов\n+10% защиты от снайперок\n+5% защиты от ракетниц\n+10% защиты от дробовиков\n+15% защиты от огнеметов\n+7% к здоровью\nурон автоматов на дальней дистанции +4"
+msgstr "+10% защита от автоматов\n+9% защита от снайперок\n+12% защита от пистолетов\n+8% защита от дробовиков\nУрон снайперки Шершень +7"
 
 msgid "assemblage_29_ndesc"
 msgstr ""
@@ -8937,7 +8955,7 @@ msgid "assemblage_34_name"
 msgstr "Мститель"
 
 msgid "assemblage_34_desca"
-msgstr "+5% защиты от автоматов\n+10% защиты от оружия ближнего боя\n+10% защиты от снайперок\n+15% защиты от огнеметов\n+4% защиты от гранатометов\n+5% к здоровью\nурон автоматов на дальней дистанции +3\nурон пулеметов на средней дистанции +5"
+msgstr "+8% защита от автоматов\n+10% защита от снайперок\n+11% защита от пистолетов\n+10% защита от дробовиков\nУрон автомата Повстанец +1"
 
 msgid "assemblage_34_ndesc"
 msgstr ""
@@ -8946,7 +8964,7 @@ msgid "assemblage_33_name"
 msgstr "Задира"
 
 msgid "assemblage_33_desca"
-msgstr "+3% защиты от автоматов\n+10% защиты от оружия пистолетов\n+10% защиты от снайперок\n+5% защиты от ракетниц\n+15% защиты от огнеметов\n+4% к здоровью\nурон автоматов на дальней дистанции +4\nурон пистолетов на средней дистанции +2"
+msgstr "+11% защита от автоматов\n+9% защита от снайперок\n+10% защита от пистолетов\n+10% защита от дробовиков\nУрон автомата Звездочет +1"
 
 msgid "assemblage_33_ndesc"
 msgstr ""
@@ -8955,7 +8973,7 @@ msgid "assemblage_30_name"
 msgstr "Призрак"
 
 msgid "assemblage_30_desca"
-msgstr "+5% защиты от снайперок\n+5% защиты от ракетниц\n+10% защиты от гранатометов\n+4% к здоровью\nурон пулеметов на дальней дистанции +3\nурон пистолетов на средней дистанции +3"
+msgstr "+11% защита от автоматов\n+11% защита от снайперок\n+12% защита от пистолетов\n+10% защита от дробовиков\nУрон автомата Буран +1"
 
 msgid "assemblage_30_ndesc"
 msgstr ""
@@ -8982,7 +9000,7 @@ msgid "assemblage_35_name"
 msgstr "Сталкер"
 
 msgid "assemblage_35_desca"
-msgstr "+15% защиты от дробовиков\n+15% защиты от огнеметов\n+5% защиты от снайперок\n+5% защиты от оружия ближнего боя\n+12% к здоровью\nурон дробовиков на средней дистанции +6\nурон автоматов на дальней дистанции +5"
+msgstr "+10% защита от автоматов\n+9% защита от снайперок\n+11% защита от пистолетов\n+10% защита от дробовиков\nУрон снайперки Вымпел +8"
 
 msgid "assemblage_35_ndesc"
 msgstr ""
@@ -9314,3 +9332,111 @@ msgstr "https://pp.vk.me/c625627/v625627259/3b535/z0nu8oipVtU.jpg"
 msgid "offerBanner"
 msgstr "https://pp.vk.me/c408530/v408530652/2ebe/tY9ZnNVANcQ.jpg"
 
+
+msgid "wear_Others_voron_name"
+msgstr "Жетон Ворона"
+
+msgid "wear_Others_voron_desc"
+msgstr "Жетон с изображением ворона. Дополняет комплект «Ворон»."
+
+msgid "wear_Others_voron_desca"
+msgstr "Защита от гранатометов +15%"
+
+msgid "wear_Others_acidampoule_name"
+msgstr "Ампула с Кислотой"
+
+msgid "wear_Others_acidampoule_desc"
+msgstr "Ампула с едкой кислотой. Дополняет комплект «Кислотный Воин»."
+
+msgid "wear_Others_acidampoule_desca"
+msgstr "Длительность всех эффектов периодического урона: +2 тика"
+
+msgid "wear_Others_reconpouch_name"
+msgstr "Несессеер"
+
+msgid "wear_Others_reconpouch_desc"
+msgstr "Полевой несессер разведчика. Дополняет комплект «Развед»."
+
+msgid "wear_Others_reconpouch_desca"
+msgstr "Шанс критического урона +5% (эквивалент +1 уровню «Доктора Гаусса» в трензале)"
+
+msgid "wear_Others_raybanana_name"
+msgstr "Банан"
+
+msgid "wear_Others_raybanana_desc"
+msgstr "Банан из комплекта «Луч». Необычный талисман меткого стрелка."
+
+msgid "wear_Others_raybanana_desca"
+msgstr "Урон при попадании в голову +1"
+
+msgid "wear_Others_barkhanflask_name"
+msgstr "Фляга"
+
+msgid "wear_Others_barkhanflask_desc"
+msgstr "Походная фляга из комплекта «Бархан»."
+
+msgid "wear_Others_barkhanflask_desca"
+msgstr "Частичная защита от замедления: действие замедления короче на 1 секунду"
+
+msgid "wear_Others_stalkerbio_name"
+msgstr "Биологическая Опасность"
+
+msgid "wear_Others_stalkerbio_desc"
+msgstr "Знак биологической опасности из комплекта «Сталкер»."
+
+msgid "wear_Others_stalkerbio_desca"
+msgstr "Урон гранатомётов +7"
+
+msgid "wear_Others_ecograss_name"
+msgstr "Травка"
+
+msgid "wear_Others_ecograss_desc"
+msgstr "Талисман из комплекта «Экотеррор»."
+
+msgid "wear_Others_ecograss_desca"
+msgstr "Шанс критического урона +5%"
+
+msgid "wear_Others_stormwhiskers_name"
+msgstr "Снайперские Усики"
+
+msgid "wear_Others_stormwhiskers_desc"
+msgstr "Усики из комплекта «Штурмовик»."
+
+msgid "wear_Others_stormwhiskers_desca"
+msgstr "Точность +1 (как один уровень «Точности по ГОСТу» в трензале)"
+
+msgid "wear_Others_wanderercap_name"
+msgstr "Крышка от Бутылки"
+
+msgid "wear_Others_wanderercap_desc"
+msgstr "Крышка из комплекта «Странник»."
+
+msgid "wear_Others_wanderercap_desca"
+msgstr "Шанс критического урона +5%"
+
+msgid "wear_Others_cyborgprocessor_name"
+msgstr "Процессор"
+
+msgid "wear_Others_cyborgprocessor_desc"
+msgstr "Процессор из комплекта «Киборг»."
+
+msgid "wear_Others_cyborgprocessor_desca"
+msgstr "Иммунитет к эффектам периодического урона\nЗащита от «Троллейбузины» +20%"
+
+msgid "wear_Others_ghostbat_name"
+msgstr "Жетон Летучей Мыши"
+
+msgid "wear_Others_ghostbat_desc"
+msgstr "Жетон с летучей мышью из комплекта «Призрак»."
+
+msgid "wear_Others_ghostbat_desca"
+msgstr "Урон пистолетов +7"
+
+msgid "wear_Others_snakevenom_name"
+msgstr "Ампула с Ядом"
+
+msgid "wear_Others_snakevenom_desc"
+msgstr "Ампула с ядом из комплекта «Змеелов»."
+
+msgid "wear_Others_snakevenom_desca"
+msgstr "Урон каждого тика эффекта «Яд» +3"

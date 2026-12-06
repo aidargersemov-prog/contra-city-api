@@ -4654,7 +4654,7 @@ msgid "wear_Boots_boot01_desc"
 msgstr "Здравствуй, юность в сапогах..."
 
 msgid "wear_Boots_boot01_desca"
-msgstr "Небольшой бонус к прыжку после выстрела из дробовика\nЗащита от ракетниц +5%"
+msgstr "Бонус к прыжку после выстрела из дробовика\nЗащита от ракетниц +5%"
 
 msgid "wear_Hats_helm02_name"
 msgstr "Пацифик"
@@ -5194,7 +5194,7 @@ msgid "wear_Boots_sneakV202_desc"
 msgstr "Выбери шнурки ядовитого цвета - брось вызов системе!"
 
 msgid "wear_Boots_sneakV202_desca"
-msgstr "Бонус к прыжку после выстрела из дробовика\nЗащита от ракетниц +5%"
+msgstr "Бонус к прыжку после выстрела из дробовика"
 
 msgid "wear_Boots_sneakV203_name"
 msgstr "Прыгун"
@@ -8725,7 +8725,7 @@ msgid "assemblage_5_name"
 msgstr "ЭКОТЕРРОР"
 
 msgid "assemblage_5_desca"
-msgstr "+6% защита от автоматов\n+5% защита от снайперок\n+5% защита от пистолетов\n+5% защита от дробовиков\nУрон автомата ММ 16 +2"
+msgstr "+6% защита от автоматов\n+6% защита от снайперок\n+5% защита от пистолетов\nУрон автомата ММ 16 +2"
 
 msgid "assemblage_5_ndesc"
 msgstr ""
