@@ -10,6 +10,7 @@ import path from "node:path";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { URL, fileURLToPath } from "node:url";
 import { createAdminLogsApi } from "./admin-logs/admin-api.js";
+import { allocateSeasonExperience, readPlayerProgression } from "./player-progression.js";
 import { touchPlayerActivity, writeAuditEvent } from "./admin-logs/audit-store.js";
 import { CLAN_ENHANCER_PRICES, PLAYER_ENHANCER_PRICES, TAUNT_PRICES } from "./shop-prices.js";
 import { createClanWars, WAR_MAPS } from "./clan-wars.js";
@@ -31,7 +32,7 @@ import {
 } from "./case-loot.js";
 
 const PORT = Number(process.env.PORT || 3000);
-const API_BUILD_ID = "railway-api-2026-12-07-white-vandal";
+const API_BUILD_ID = "railway-api-2026-12-07-season-progression";
 const WORKSHOP_ENABLED = false;
 const ENHANCERS_ENABLED = false;
 const DEFAULT_KEY = process.env.DEFAULT_KEY || "contra-revive-key";
@@ -3558,6 +3559,7 @@ if (pgPool && TELEGRAM_LINK_API_TOKEN) {
 
 const adminLogsApi = createAdminLogsApi({
   getPool: () => pgPool,
+  levelExpStep: LEVEL_EXP_STEP,
   readJsonBody,
   requestNetwork: adminAuditNetwork,
   requestGeo,
@@ -4032,7 +4034,7 @@ async function accountFromRequestUnchecked(url) {
     return null;
   }
 
-  const skipPreRefresh = isEquipmentSelectionSaveRequest(url);
+  const skipPreRefresh = isEquipmentSelectionSaveRequest(url) || (requestPage === "pl" && requestAction === "progression");
   const cached = store.accounts[credentials.id] ? normalizeAccount(store.accounts[credentials.id]) : null;
   if (cached && cached.key === credentials.key) {
     store.accounts[credentials.id] = cached;
@@ -8456,30 +8458,35 @@ async function awardPlayerExperience(client, playerId, amount, source = "game_ap
   const expGain = statNumber(amount, 0);
   if (!Number.isInteger(id) || id <= 0 || expGain <= 0) return null;
 
-  const row = await client.query("SELECT level, exp FROM players WHERE id = $1 FOR UPDATE", [id]);
+  const row = await client.query("SELECT level, exp, exp_min, exp_max FROM players WHERE id = $1 FOR UPDATE", [id]);
   const player = row.rows[0];
   if (!player) return null;
 
   const oldLevel = statNumber(player.level, START_LEVEL || 1);
   const oldExp = statNumber(player.exp, START_EXP);
-  const next = levelStateForExp(oldExp + expGain, oldLevel);
-  await client.query(
-    `UPDATE players
-     SET level = $2, exp = $3, exp_min = $4, exp_max = $5, updated_at = now()
-     WHERE id = $1`,
-    [id, next.level, next.exp, next.expMin, next.expMax]
-  );
-
-  const cached = store.accounts[String(id)];
-  if (cached) {
-    cached.level = next.level;
-    cached.exp = next.exp;
-    cached.expMin = next.expMin;
-    cached.expMax = next.expMax;
-    cached.updatedAt = new Date().toISOString();
+  const allocation = await allocateSeasonExperience(client, id, oldLevel, oldExp, expGain, LEVEL_EXP_STEP);
+  const next = allocation.regular > 0
+    ? levelStateForExp(oldExp + allocation.regular, oldLevel)
+    : { level: oldLevel, exp: oldExp, expMin: player.exp_min, expMax: player.exp_max };
+  if (allocation.surplus > 0 && next.level < allocation.maxLevel) {
+    // Older rows can have XP ahead of their recorded level. Keep the XP and repair the level up to this cap.
+    next.level = allocation.maxLevel;
+    next.expMin = (next.level - 1) * LEVEL_EXP_STEP;
+    next.expMax = next.level * LEVEL_EXP_STEP;
   }
 
-  console.log(`[battle-exp] player=${id} add=${expGain} exp=${oldExp}->${next.exp} level=${oldLevel}->${next.level} next=${next.expMax}`);
+  let updatedAt = null;
+  if (next.exp !== oldExp || next.level !== oldLevel) {
+    const update = await client.query(
+      `UPDATE players
+       SET level = $2, exp = $3, exp_min = $4, exp_max = $5, updated_at = clock_timestamp()
+       WHERE id = $1 RETURNING updated_at`,
+      [id, next.level, next.exp, next.expMin, next.expMax]
+    );
+    updatedAt = postgresTimestamp(update.rows[0].updated_at);
+  }
+
+  console.log(`[battle-exp] player=${id} add=${expGain} exp=${oldExp}->${next.exp} level=${oldLevel}->${next.level} next=${next.expMax} season=${allocation.season ?? "off"} surplusAdd=${allocation.surplus}`);
   await writeAuditEvent(client, {
     playerId: id,
     eventType: next.level !== oldLevel ? "level_change" : "experience_change",
@@ -8487,13 +8494,20 @@ async function awardPlayerExperience(client, playerId, amount, source = "game_ap
     severity: next.level !== oldLevel ? "notice" : "info",
     description: next.level !== oldLevel
       ? `Уровень изменён: ${oldLevel} → ${next.level}`
-      : `Начислено ${expGain} опыта`,
+      : allocation.surplus > 0
+        ? `Начислено ${allocation.regular} опыта и ${allocation.surplus} сверхопыта`
+        : `Начислено ${expGain} опыта`,
     oldValue: { exp: oldExp, level: oldLevel },
-    newValue: { exp: next.exp, level: next.level, delta: expGain },
+    newValue: { exp: next.exp, level: next.level, delta: allocation.regular, surplusDelta: allocation.surplus, season: allocation.season },
     source
   });
   return {
+    playerId: id,
+    updatedAt,
     gained: expGain,
+    regularGained: allocation.regular,
+    surplusGained: allocation.surplus,
+    season: allocation.season,
     expBefore: oldExp,
     exp: next.exp,
     levelBefore: oldLevel,
@@ -8501,6 +8515,14 @@ async function awardPlayerExperience(client, playerId, amount, source = "game_ap
     expMin: next.expMin,
     expMax: next.expMax
   };
+}
+
+function cacheCommittedExperience(experience) {
+  if (!experience?.updatedAt) return;
+  const cached = store.accounts[String(experience.playerId)];
+  if (!cached || isOlderPostgresSnapshot(experience.updatedAt, cached.updatedAt)) return;
+  const { level, exp, expMin, expMax, updatedAt } = experience;
+  Object.assign(cached, { level, exp, expMin, expMax, updatedAt });
 }
 
 async function awardClanExperience(client, playerId, amount) {
@@ -13899,6 +13921,16 @@ async function routeAjax(url, resolvedAccount = null, requestOrigin = null) {
 
 
   if (page === "pl") {
+    if (act === "progression") {
+      if (!pgPool) return { result: false, error: "postgres_required" };
+      const requestedId = url.searchParams.get("ui");
+      const playerId = requestedId === null ? Number(account.id) : Number(requestedId);
+      if (!Number.isInteger(playerId) || playerId <= 0 || playerId > 2147483647) {
+        return { result: false, error: "invalid_player_id" };
+      }
+      const progression = await readPlayerProgression(pgPool, playerId);
+      return progression ? ok({ progression }) : { result: false, error: "player_not_found" };
+    }
     if (act === "i") {
       const objectLoadout = usesProfileObjectLoadout(account, url);
       const payload = advancedStatsPayload(
@@ -14492,9 +14524,10 @@ async function recordStatEvent(client, roomId, event, type, playerId, mapName, m
 
   if (type === "exp") {
     const expAwarded = eventNumber(event, details, "expAwarded", 0);
+    let expResult = null;
     if (expAwarded > 0) await incrementDailyGameStats(client, playerId, { experience: expAwarded });
     if (playerId > 0 && expAwarded > 0) {
-      const expResult = await awardPlayerExperience(client, playerId, expAwarded, "battle_server_enhancer");
+      expResult = await awardPlayerExperience(client, playerId, expAwarded, "battle_server_enhancer");
       if (expResult) {
         details.expAwarded = expAwarded;
         details.expResult = expResult;
@@ -14511,10 +14544,11 @@ async function recordStatEvent(client, roomId, event, type, playerId, mapName, m
         }
       }
     }
-    return;
+    return expResult;
   }
 
   if (type === "death" || type === "score") {
+    let expResult = null;
     const killerPlayerId = Number(event.killerPlayerId || details.killerPlayerId || playerId || 0);
     const victimPlayerId = Number(event.victimPlayerId || details.victimPlayerId || playerId || 0);
     const hitZone = Number(event.hitZone ?? details.hitZone ?? 0);
@@ -14558,7 +14592,7 @@ async function recordStatEvent(client, roomId, event, type, playerId, mapName, m
       });
       if (expAwarded > 0) {
         await incrementDailyGameStats(client, killerPlayerId, { experience: expAwarded });
-        const expResult = await awardPlayerExperience(client, killerPlayerId, expAwarded, "battle_server");
+        expResult = await awardPlayerExperience(client, killerPlayerId, expAwarded, "battle_server");
         if (expResult) {
           details.expAwarded = expAwarded;
           details.expResult = expResult;
@@ -14589,7 +14623,7 @@ async function recordStatEvent(client, roomId, event, type, playerId, mapName, m
        VALUES ($1, $2, $3, $4, $5, $6::jsonb)`,
       [roomId, killerPlayerId || playerId, victimPlayerId || playerId, Number(event.weaponId || details.weaponId || event.weaponType || details.weaponType || 0), hitZone, JSON.stringify(details)]
     );
-    return;
+    return expResult;
   }
 
   if (type === "metric") {
@@ -14784,7 +14818,7 @@ async function recordBattleEvent(event) {
       }
     }
 
-    await recordStatEvent(client, roomId, event, type, playerId, mapName, mode, details);
+    const experience = await recordStatEvent(client, roomId, event, type, playerId, mapName, mode, details);
     const achievements = [];
     for (const achievementPlayerId of achievementPlayerIds) {
       const newlyCompleted = await syncPostgresAchievements(
@@ -14841,6 +14875,7 @@ async function recordBattleEvent(event) {
     }
 
     await client.query("COMMIT");
+    cacheCommittedExperience(experience);
     return { ok: true, storage: "postgres", roomId, type, achievements };
   } catch (error) {
     await client.query("ROLLBACK");
