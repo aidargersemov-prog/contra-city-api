@@ -31,7 +31,7 @@ import {
 } from "./case-loot.js";
 
 const PORT = Number(process.env.PORT || 3000);
-const API_BUILD_ID = "railway-api-2026-12-07-game-shop-handoff";
+const API_BUILD_ID = "railway-api-2026-12-07-white-vandal";
 const WORKSHOP_ENABLED = false;
 const ENHANCERS_ENABLED = false;
 const DEFAULT_KEY = process.env.DEFAULT_KEY || "contra-revive-key";
@@ -684,6 +684,7 @@ const weaponTitleById = {
   1: "Бита",
   2: "Партизан",
   3: "Комрад",
+  1013: "Каратель",
   4: "Стаханов",
   5: "ВыньЧестер",
   6: "Аврора",
@@ -1066,6 +1067,7 @@ function effectiveWeaponStars(sname) {
 // Sniper rifles keep their established far values and use 40% of far up close.
 // Keep this block identical in battle-server and railway-api (separate deploys).
 const WEAPON_DAMAGE_BALANCE = Object.freeze({
+  mg_karatel: { name: "Каратель", near: 13, far: 10, kind: "ranged" },
   ohca_basebalbat: { name: "Бита", near: 15, kind: "melee" },
   ohca_crowbar: { name: "Лом", near: 15, kind: "melee" },
   ohca_torch_f: { name: "Светоч", near: 15, kind: "melee", effect: 1 },
@@ -1177,8 +1179,8 @@ function weapon(id, wt, slot, sname, price, extra = {}) {
     ...extra,
     ...(identity ? { sname: identity.sname, sn: identity.sname, name: identity.name } : {}),
     ...(ammunition || {}),
-    desc: `w_${textId}_desc`,
-    desca: `w_${textId}_desca`,
+    desc: id === 1013 ? "" : `w_${textId}_desc`,
+    desca: id === 1013 ? "" : `w_${textId}_desca`,
     ...effectiveWeaponStars(sname),
     ...tableWeaponDamageStats(sname),
     ...(["gl_milkor", "gl_milkor_a", "gl_ex41", "gl_snowlauncher", "gl_grenadelauncher03"].includes(String(sname).toLowerCase())
@@ -1320,6 +1322,10 @@ const originalReloadTimeMs = {
 // Manual restore balance: no original damage table is available, so these
 // values follow the recovered client formulas plus the gameplay hierarchy.
 const canonicalShopWeaponStats = {
+  mg_karatel: {
+    w_id: 1013, id: 1013, wt: 4, ws: 3, sn: "MG_Karatel", vel: 100, rad: 12, ang: 0,
+    rap: 126, rt: 2967, ammo: 20, ammo_tot: 60, lt: 650, krit: 5, dev: 12
+  },
   // Explicit temporary balance approved by the user on 2026-09-26.
   // Replace individual entries when the final weapon table arrives.
   bl_sticky: {
@@ -1613,6 +1619,7 @@ function withCanonicalShopWeaponStats(item) {
 }
 
 const additionalShopWeaponCatalog = [
+  { id: 1013, slot: 3, sname: "MG_Karatel" },
   { "id": 63, "slot": 6, "sname": "BL_Sticky", "ammo": 4, "ammo_tot": 20 },
   { "id": 64, "slot": 6, "sname": "BL_StickyB02", "ammo": 4, "ammo_tot": 20 },
   { "id": 25, "slot": 4, "sname": "FL_N1", "ammo": 100, "ammo_tot": 300 },
@@ -2114,14 +2121,14 @@ function wearTextFor(slot, sname) {
 }
 
 const shopWearCatalog = {
-  Hats: ["hat01", "hat02", "hat03", "cap01", "cap02", "vietnam", "indiana02", "pharaoh", "tophat", "beret01", "beret02", "beret03", "beret04", "tactichelm01", "tactichelm02", "milcap01", "milcap02", "milcap03", "Witchhat", "Jacklantern", "santa", "santa2", "Olympic", "capVKKS01", "capVKKS02", "capVKKS03", "tacticalB01", "capB04", "capB08", "hatB08", "capB06", "capB05", "infernal", "hatB01", "capB07", "capB01", "avenger", "hatB06", "biker", "business", "stalker", "ushanka2", "capgavaimag", "helm01"],
-  Masks: ["goog01", "goog02", "goog03", "mask01", "band01", "band02", "band03", "klava01", "klava02", "klava03", "mummy_H", "bandB08", "skeleton_H", "gasmask01", "gasmask02", "aviaglass", "santa", "santa2", "SnowGoggles", "maskB01", "bandB03", "bandB07", "googB01", "googB03", "infernal_H", "franky", "maskB02", "bandB05", "bandB01", "googB02", "avenger", "bandB04", "klavaB01", "businessgoogles", "stalkergasmask", "thanos", "gavaibandana"],
-  Gloves: ["glov01", "bint01", "bint02", "clock01", "clock02", "glov02", "mummy", "skeleton", "tactical01", "tactical02", "santa", "santa2", "Olympic", "tacticalB01", "infernal", "franky", "wristwrapB03", "avenger", "prizrak", "biker", "business", "stalker", "thanos", "glov022", "gavaigloves", "wristwrapB02"],
-  Shirts: ["armor01", "armor02", "armor03", "armor04", "hood01", "hood02", "hood03", "hood04", "hood05", "jack01", "singl05", "singl06", "jack02", "jack03", "shirt01", "shirt02", "shirt03", "shirt04", "singl01", "singl04", "shirtB08", "chood01", "chood02", "chood03", "mummy", "skeleton", "trooper", "tactic01", "tactic02", "tactic03", "tactic04", "santa", "santa2", "hoodOlimpic", "hoodZong", "tacticB01", "hoodB03", "hoodB08", "hoodB10", "shirtB09", "shirtB04", "infernal", "franky", "hoodB05", "hoodB01", "hoodB04", "anarch", "avenger", "hoodB06", "prizrak", "biker", "business", "stalker", "thanos", "trooper2", "gavaihoodie"],
-  Pants: ["sport01", "sport02", "sport03", "sport04", "short01", "short02", "short03", "short04", "short05", "mummy", "skeleton", "trooper", "tactic01", "tactic02", "tactic03", "tactic04", "santa", "santa2", "Olympic", "sportVKKS01", "sportVKKS02", "sportVKKS03", "tacticB01", "sportB03", "sportB08", "sportB10", "shortB12", "shortB14", "infernal", "franky", "sportB05", "sportB01", "sportB04", "jeansB03", "avenger", "sportB06", "prizrak", "jeansB02", "business", "stalker", "thanos", "pant032", "shortigavai", "jeans01", "pant01"],
-  Boots: ["boot01", "bear", "boot02", "slip01", "sneak01", "sneak02", "sneakV201", "sneakV202", "sneakV203", "mummy", "skeleton", "tactical01", "tactical02", "santa", "santa2", "sneakOlimpic", "tacticalB01", "sneakV2B05", "sneakV2B02", "sneakV2B06", "sneakV2B07", "sneakV2B03", "infernal", "franky", "sneakV2B04", "sneakV2B10", "anarch", "avenger", "zadira", "prizrak", "business", "stalker", "thanos", "slip99", "gavaibootsmag", "sneakV2B08"],
-  Backpacks: ["parr01", "back01", "back02", "guit01", "guit02", "turt01", "octopus", "arrows", "darts", "rocket01", "rocket02", "rec", "shield", "extinguisher", "sarcophagus", "tomb", "Morte", "Raven", "Scarecrow", "santa", "santa2", "Snowboard", "VampireBat", "infernalRaven", "frankyOctopus", "snake01", "thanos", "rec2", "popugagavai"],
-  Others: ["maz", "icecream01", "icecream02", "icecream03", "cola01", "cola02", "cola03", "skrab", "coins", "santa", "santa2", "medal", "medalgold", "medalsilver", "medalbronze", "smertik", "badboy", "infernal", "franky", "newyearball", "schelkunchik", "spingreen", "spinyellow", "spinblue", "burger", "teeth", "spider", "vodka", "voron", "acidampoule", "reconpouch", "raybanana", "barkhanflask", "stalkerbio", "ecograss", "stormwhiskers", "wanderercap", "cyborgprocessor", "ghostbat", "snakevenom"],
+  Hats: ["hat01", "hat02", "hat03", "cap01", "cap02", "vietnam", "indiana02", "pharaoh", "tophat", "beret01", "beret02", "beret03", "beret04", "tactichelm01", "tactichelm02", "milcap01", "milcap02", "milcap03", "Witchhat", "Jacklantern", "santa", "santa2", "Olympic", "capVKKS01", "capVKKS02", "capVKKS03", "tacticalB01", "capB04", "capB08", "hatB08", "capB06", "capB05", "infernal", "hatB01", "capB07", "capB01", "avenger", "hatB06", "biker", "business", "stalker", "ushanka2", "capgavaimag", "helm01", "cap02White"],
+  Masks: ["goog01", "goog02", "goog03", "mask01", "band01", "band02", "band03", "klava01", "klava02", "klava03", "mummy_H", "bandB08", "skeleton_H", "gasmask01", "gasmask02", "aviaglass", "santa", "santa2", "SnowGoggles", "maskB01", "bandB03", "bandB07", "googB01", "googB03", "infernal_H", "franky", "maskB02", "bandB05", "bandB01", "googB02", "avenger", "bandB04", "klavaB01", "businessgoogles", "stalkergasmask", "thanos", "gavaibandana", "band01White"],
+  Gloves: ["glov01", "bint01", "bint02", "clock01", "clock02", "glov02", "mummy", "skeleton", "tactical01", "tactical02", "santa", "santa2", "Olympic", "tacticalB01", "infernal", "franky", "wristwrapB03", "avenger", "prizrak", "biker", "business", "stalker", "thanos", "glov022", "gavaigloves", "wristwrapB02", "bint02White"],
+  Shirts: ["armor01", "armor02", "armor03", "armor04", "hood01", "hood02", "hood03", "hood04", "hood05", "jack01", "singl05", "singl06", "jack02", "jack03", "shirt01", "shirt02", "shirt03", "shirt04", "singl01", "singl04", "shirtB08", "chood01", "chood02", "chood03", "mummy", "skeleton", "trooper", "tactic01", "tactic02", "tactic03", "tactic04", "santa", "santa2", "hoodOlimpic", "hoodZong", "tacticB01", "hoodB03", "hoodB08", "hoodB10", "shirtB09", "shirtB04", "infernal", "franky", "hoodB05", "hoodB01", "hoodB04", "anarch", "avenger", "hoodB06", "prizrak", "biker", "business", "stalker", "thanos", "trooper2", "gavaihoodie", "hood04White"],
+  Pants: ["sport01", "sport02", "sport03", "sport04", "short01", "short02", "short03", "short04", "short05", "mummy", "skeleton", "trooper", "tactic01", "tactic02", "tactic03", "tactic04", "santa", "santa2", "Olympic", "sportVKKS01", "sportVKKS02", "sportVKKS03", "tacticB01", "sportB03", "sportB08", "sportB10", "shortB12", "shortB14", "infernal", "franky", "sportB05", "sportB01", "sportB04", "jeansB03", "avenger", "sportB06", "prizrak", "jeansB02", "business", "stalker", "thanos", "pant032", "shortigavai", "jeans01", "pant01", "sport03White"],
+  Boots: ["boot01", "bear", "boot02", "slip01", "sneak01", "sneak02", "sneakV201", "sneakV202", "sneakV203", "mummy", "skeleton", "tactical01", "tactical02", "santa", "santa2", "sneakOlimpic", "tacticalB01", "sneakV2B05", "sneakV2B02", "sneakV2B06", "sneakV2B07", "sneakV2B03", "infernal", "franky", "sneakV2B04", "sneakV2B10", "anarch", "avenger", "zadira", "prizrak", "business", "stalker", "thanos", "slip99", "gavaibootsmag", "sneakV2B08", "sneak02White"],
+  Backpacks: ["parr01", "back01", "back02", "guit01", "guit02", "turt01", "octopus", "arrows", "darts", "rocket01", "rocket02", "rec", "shield", "extinguisher", "sarcophagus", "tomb", "Morte", "Raven", "Scarecrow", "santa", "santa2", "Snowboard", "VampireBat", "infernalRaven", "frankyOctopus", "snake01", "thanos", "rec2", "popugagavai", "dartsWhite"],
+  Others: ["maz", "icecream01", "icecream02", "icecream03", "cola01", "cola02", "cola03", "skrab", "coins", "santa", "santa2", "medal", "medalgold", "medalsilver", "medalbronze", "smertik", "badboy", "infernal", "franky", "newyearball", "schelkunchik", "spingreen", "spinyellow", "spinblue", "burger", "teeth", "spider", "vodka", "voron", "acidampoule", "reconpouch", "raybanana", "barkhanflask", "stalkerbio", "ecograss", "stormwhiskers", "wanderercap", "cyborgprocessor", "ghostbat", "snakevenom", "mazWhite"],
   Heads: ["bald01", "bald02", "black01", "black02", "black03", "black04", "blond01", "blond02", "blond03", "brown01", "brown02", "brown03", "brown04", "spec01", "spec02", "spec03", "spec04", "franky", "thanos", "spec99"]
 };
 const wearPrices = {
@@ -2277,10 +2284,20 @@ const wearPrices = {
   "Pants:sport04": { price: 325, nlvl: 3, iS: 0 },
   "Pants:sport01": { price: 310, nlvl: 3, iS: 0 }
 };
+const whiteVandalWearPriceDonors = {
+  "Hats:cap02White": "Hats:cap02",
+  "Masks:band01White": "Masks:band01",
+  "Gloves:bint02White": "Gloves:bint02",
+  "Shirts:hood04White": "Shirts:hood04",
+  "Pants:sport03White": "Pants:sport03",
+  "Boots:sneak02White": "Boots:sneak02",
+  "Backpacks:dartsWhite": "Backpacks:darts",
+  "Others:mazWhite": "Others:maz",
+};
 const legacyShopWears = Object.entries(shopWearCatalog).flatMap(([slot, names]) =>
   names.map((sname, index) => {
     const key = `${slot}:${sname}`;
-    const config = wearPrices[key] ?? {};
+    const config = wearPrices[whiteVandalWearPriceDonors[key] ?? key] ?? {};
 
     return wear(
       10000 + wearSlotIds[slot] * 1000 + index + 1,
@@ -2446,7 +2463,8 @@ const restoredAssemblageDefinitions = [
   { id: 36, code: "spy", items: [["Hats", "business"], ["Masks", "businessgoogles"], ["Shirts", "business"], ["Pants", "business"], ["Gloves", "business"], ["Boots", "business"]] },
   { id: 37, code: "contranos", items: [["Heads", "thanos"], ["Masks", "thanos"], ["Shirts", "thanos"], ["Pants", "thanos"], ["Gloves", "thanos"], ["Boots", "thanos"], ["Backpacks", "thanos"]] },
   { id: 38, code: "blue_soldier", items: [["Heads", "spec99"], ["Hats", "ushanka2"], ["Shirts", "trooper2"], ["Pants", "pant032"], ["Gloves", "glov022"], ["Boots", "slip99"], ["Backpacks", "rec2"], ["Others", "vodka"]] },
-  { id: 39, code: "gavai", items: [["Hats", "capgavaimag"], ["Masks", "gavaibandana"], ["Shirts", "gavaihoodie"], ["Pants", "shortigavai"], ["Gloves", "gavaigloves"], ["Boots", "gavaibootsmag"], ["Backpacks", "popugagavai"]] }
+  { id: 39, code: "gavai", items: [["Hats", "capgavaimag"], ["Masks", "gavaibandana"], ["Shirts", "gavaihoodie"], ["Pants", "shortigavai"], ["Gloves", "gavaigloves"], ["Boots", "gavaibootsmag"], ["Backpacks", "popugagavai"]] },
+  { id: 40, code: "white_vandal", items: [["Hats", "cap02White"], ["Masks", "band01White"], ["Gloves", "bint02White"], ["Shirts", "hood04White"], ["Pants", "sport03White"], ["Boots", "sneak02White"], ["Backpacks", "dartsWhite"], ["Others", "mazWhite"]] }
 ];
 
 const donateWearSetsById = new Map([

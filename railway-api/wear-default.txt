@@ -9520,3 +9520,85 @@ msgstr "Ампула с ядом из комплекта «Змеелов»."
 
 msgid "wear_Others_snakevenom_desca"
 msgstr "Урон каждого тика эффекта «Яд» +3"
+
+msgid "wear_Hats_cap02White_name"
+msgstr "Беляк"
+
+msgid "wear_Hats_cap02White_desc"
+msgstr "Белая кепка, красная символика, носи с честью."
+
+msgid "wear_Hats_cap02White_desca"
+msgstr "Защита от снайперок +5%"
+
+msgid "wear_Masks_band01White_name"
+msgstr "Белобой"
+
+msgid "wear_Masks_band01White_desc"
+msgstr "Только для истинных бродяг"
+
+msgid "wear_Masks_band01White_desca"
+msgstr "Защита от пистолетов +5%"
+
+msgid "wear_Gloves_bint02White_name"
+msgstr "Чистюли"
+
+msgid "wear_Gloves_bint02White_desc"
+msgstr "Только для пацифистов"
+
+msgid "wear_Gloves_bint02White_desca"
+msgstr "Защита от оружия ближнего боя +7%"
+
+msgid "wear_Shirts_hood04White_name"
+msgstr "Вайтсэд"
+
+msgid "wear_Shirts_hood04White_desc"
+msgstr "Память о дуэлях, останутся на этой кофте навсегда."
+
+msgid "wear_Shirts_hood04White_desca"
+msgstr "Броня +15\nЗащита от пулеметов +5%"
+
+msgid "wear_Pants_sport03White_name"
+msgstr "Полоски"
+
+msgid "wear_Pants_sport03White_desc"
+msgstr "Штаны строго для чистюль."
+
+msgid "wear_Pants_sport03White_desca"
+msgstr "Защита от дробовиков +3%"
+
+msgid "wear_Boots_sneak02White_name"
+msgstr "Белотурки"
+
+msgid "wear_Boots_sneak02White_desc"
+msgstr "Надень кроссовки, если планируешь ослеплять врагов."
+
+msgid "wear_Boots_sneak02White_desca"
+msgstr "Защита от ракетниц +5%\n+8% к скорости\nБольшой бонус к прыжку после выстрела из дробовика"
+
+msgid "wear_Backpacks_dartsWhite_name"
+msgstr "Дартс Вайт"
+
+msgid "wear_Backpacks_dartsWhite_desc"
+msgstr "Надев его, точно собьешь противника с толку, если тот решится подойти сзади."
+
+msgid "wear_Backpacks_dartsWhite_desca"
+msgstr "Защита от автоматов +5%"
+
+msgid "wear_Others_mazWhite_name"
+msgstr "Мазь «Магнезия»"
+
+msgid "wear_Others_mazWhite_desc"
+msgstr "Мазь сугубо на руки, чтобы крепче держать оружие."
+
+msgid "wear_Others_mazWhite_desca"
+msgstr "Урон пистолетов +3"
+
+msgid "assemblage_40_name"
+msgstr "Белый Вандал"
+
+msgid "assemblage_40_desca"
+msgstr "+7% защита от автоматов\n+5% защита от снайперок\n+5% защита от пистолетов\n+5% защита от дробовиков\nУрон автомата Каратель +1"
+
+msgid "assemblage_40_ndesc"
+msgstr ""
+
