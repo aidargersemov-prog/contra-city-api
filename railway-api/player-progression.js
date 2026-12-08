@@ -81,7 +81,7 @@ export async function allocateSeasonExperience(client, playerId, oldLevel, oldEx
   return { regular, surplus, season: control.season_id, maxLevel: season.max_level };
 }
 
-export async function changeProgressionSettings(pool, body, adminUserId, levelStep) {
+export async function changeProgressionSettings(pool, body, actorPlayerId, levelStep) {
   const { revision, action, enabled, maxLevel } = body || {};
   const maxSafeLevel = Math.min(32766, Math.floor(2147483647 / levelStep));
   if (!Number.isInteger(revision) || revision < 1 ||
@@ -116,8 +116,8 @@ export async function changeProgressionSettings(pool, body, adminUserId, levelSt
         severity: "notice",
         description: action === "advance" ? `Начат сезон ${settings.season}`
           : (settings.enabled ? "Сезонный лимит включён" : "Сезонный лимит отключён"),
-        source: "admin_panel",
-        adminUserId,
+        source: "website_admin",
+        metadata: { actorPlayerId },
         oldValue: previous,
         newValue: settings
       });

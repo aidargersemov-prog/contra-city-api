@@ -1,4 +1,5 @@
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
+import { readProgressionSettings, changeProgressionSettings } from './player-progression.js';
 import { promisify } from 'node:util';
 import { isRevokedGameKey, websiteSecurityAdmin } from './website-security.js';
 
@@ -16,7 +17,7 @@ function playerProfile(player) {
   return { nickname: player.name_pending ? 'None' : player.name, level: player.level, balance: player.money };
 }
 
-export function createWebsiteAccount(pool, { loginLink, activePlayerBan, launcherGame, launcherTelegramCheck, keyActions } = {}) {
+export function createWebsiteAccount(pool, { loginLink, activePlayerBan, launcherGame, launcherTelegramCheck, keyActions, levelExpStep } = {}) {
   async function createSession(executor, playerId, adminAllowed) {
     const token = randomBytes(32).toString('base64url');
     await executor.query(
@@ -197,7 +198,16 @@ export function createWebsiteAccount(pool, { loginLink, activePlayerBan, launche
     if (!await canAdminister(actor)) {
       return [403, { error: 'forbidden' }];
     }
-    return websiteSecurityAdmin(pool, body, actor, keyActions);
+    if (body.action === 'season_toggle' || body.action === 'season_advance') {
+      const change = await changeProgressionSettings(pool, {
+        ...body, action: body.action === 'season_toggle' ? 'toggle' : 'advance'
+      }, actor.id, levelExpStep);
+      if (change.error) return [change.status, { error: change.error, seasonSettings: await readProgressionSettings(pool) }];
+      return [200, { seasonSettings: change.settings }];
+    }
+    const result = await websiteSecurityAdmin(pool, body, actor, keyActions);
+    if (body.action === 'read' && result[0] === 200) result[1].seasonSettings = await readProgressionSettings(pool);
+    return result;
   }
 
   async function prepareLauncherGame(body, req) {

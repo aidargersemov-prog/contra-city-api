@@ -32,7 +32,7 @@ import {
 } from "./case-loot.js";
 
 const PORT = Number(process.env.PORT || 3000);
-const API_BUILD_ID = "railway-api-2026-12-07-season-progression";
+const API_BUILD_ID = "railway-api-2026-12-08-season-admin";
 const WORKSHOP_ENABLED = false;
 const ENHANCERS_ENABLED = false;
 const DEFAULT_KEY = process.env.DEFAULT_KEY || "contra-revive-key";
@@ -3526,7 +3526,7 @@ async function savePostgresStore(nextStore) {
 let store = await initStore();
 const websiteRegistrationToken = process.env.SITE_REGISTRATION_TOKEN;
 const websiteAccount = pgPool && websiteRegistrationToken
-  ? createWebsiteAccount(pgPool, { loginLink, activePlayerBan, launcherGame: prepareWebsiteLauncherGame, launcherTelegramCheck: readWebsiteLauncherTelegram, keyActions: rotateLauncherGameLink })
+  ? createWebsiteAccount(pgPool, { loginLink, activePlayerBan, levelExpStep: LEVEL_EXP_STEP, launcherGame: prepareWebsiteLauncherGame, launcherTelegramCheck: readWebsiteLauncherTelegram, keyActions: rotateLauncherGameLink })
   : null;
 const websiteRegistration = pgPool && websiteRegistrationToken && process.env.BREVO_API_KEY && process.env.BREVO_SENDER_EMAIL
   ? createWebsiteRegistration({
@@ -3559,7 +3559,6 @@ if (pgPool && TELEGRAM_LINK_API_TOKEN) {
 
 const adminLogsApi = createAdminLogsApi({
   getPool: () => pgPool,
-  levelExpStep: LEVEL_EXP_STEP,
   readJsonBody,
   requestNetwork: adminAuditNetwork,
   requestGeo,
