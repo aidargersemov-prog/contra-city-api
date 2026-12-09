@@ -34,7 +34,7 @@ import {
 } from "./case-loot.js";
 
 const PORT = Number(process.env.PORT || 3000);
-const API_BUILD_ID = "railway-api-2026-12-09-training-seasons";
+const API_BUILD_ID = "railway-api-2026-12-09-telegram-optional-pc";
 const WORKSHOP_ENABLED = false;
 const ENHANCERS_ENABLED = false;
 const DEFAULT_KEY = process.env.DEFAULT_KEY || "contra-revive-key";
@@ -7358,7 +7358,13 @@ async function decideTelegramPairing(requestIdValue, rawUser, decisionValue) {
       `SELECT c.*, r.state AS login_state, r.expires_at AS login_expires_at,
               p.cckey, p.name AS player_name,
               d.device_key_id AS bound_device_key_id,
-              d.link_key_hash AS device_link_key_hash
+              d.link_key_hash AS device_link_key_hash,
+              EXISTS (
+                SELECT 1 FROM website_account_sessions s
+                WHERE s.player_id = c.player_id AND s.expires_at > now()
+                  AND c.device_key_id = r.device_key_id
+                  AND r.device_key_id = 'website.' || left(s.token_hash, 32)
+              ) AS website_session_matches
        FROM launcher_telegram_pairing_codes c
        JOIN launcher_telegram_login_requests r ON r.request_id = c.login_request_id
        JOIN players p ON p.id = c.player_id
@@ -7463,10 +7469,11 @@ async function decideTelegramPairing(requestIdValue, rawUser, decisionValue) {
     }
 
     const currentLinkHash = launcherLinkKeyHash(pairing.cckey);
-    if (!pairing.bound_device_key_id ||
-        pairing.bound_device_key_id !== pairing.device_key_id ||
-        !safeTokenEquals(pairing.link_key_hash, currentLinkHash) ||
-        !safeTokenEquals(pairing.device_link_key_hash, currentLinkHash)) {
+    const boundDeviceMatches = Boolean(pairing.bound_device_key_id) &&
+      pairing.bound_device_key_id === pairing.device_key_id &&
+      safeTokenEquals(pairing.device_link_key_hash, currentLinkHash);
+    if (!safeTokenEquals(pairing.link_key_hash, currentLinkHash) ||
+        (!boundDeviceMatches && pairing.website_session_matches !== true)) {
       await client.query("ROLLBACK");
       return { ok: false, status: 409, error: "telegram_link_stale" };
     }
