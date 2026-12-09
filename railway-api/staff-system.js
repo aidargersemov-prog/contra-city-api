@@ -327,7 +327,7 @@ export async function staffAjaxPayload(db, account, act, searchParams) {
        FROM player_staff_actions action_log
        JOIN players actor ON actor.id = action_log.actor_player_id
        JOIN players target ON target.id = action_log.target_player_id
-       WHERE action_log.action IN ('kick', 'ban')
+       WHERE action_log.action IN ('kick', 'ban', 'mute')
        ORDER BY action_log.id DESC
        LIMIT 100`
     );
@@ -407,7 +407,7 @@ function battleActionContract(body) {
   if (action === "kick" && source === "panel") {
     return { action, source, minimumRole: "moderator" };
   }
-  if (action === "ban" && source === "panel") {
+  if (["ban", "mute"].includes(action) && source === "panel") {
     return { action, source, minimumRole: "admin" };
   }
   return null;
@@ -439,6 +439,14 @@ export async function executeBattleStaffAction(db, body) {
     return staffFailure("invalid_ban_duration", 400);
   }
 
+  if (contract.action === "mute" &&
+      (!Number.isInteger(durationMinutes) || durationMinutes < 1 || durationMinutes > MAX_BAN_MINUTES)) {
+    return staffFailure("invalid_mute_duration", 400);
+  }
+  if (contract.action === "mute" && (!roomName || !mapName)) {
+    return staffFailure("staff_room_required", 400);
+  }
+
   const client = await db.connect();
   try {
     await client.query("BEGIN");
@@ -458,7 +466,7 @@ export async function executeBattleStaffAction(db, body) {
        LEFT JOIN player_staff_roles sr ON sr.player_id = p.id
        WHERE p.id = ANY($1::int[])
        ORDER BY p.id
-       FOR SHARE OF p`,
+       FOR ${contract.action === "mute" ? "NO KEY UPDATE" : "SHARE"} OF p`,
       [[actorPlayerId, targetPlayerId]]
     );
     const actor = players.rows.find((row) => Number(row.id) === actorPlayerId);
@@ -503,6 +511,23 @@ export async function executeBattleStaffAction(db, body) {
       );
     }
 
+    let mute = null;
+    if (contract.action === "mute") {
+      await client.query(
+        `UPDATE admin_punishments SET revoked_at = now()
+         WHERE player_id = $1 AND punishment_type = 'mute'
+           AND issued_by_player_id IS NOT NULL AND revoked_at IS NULL AND expires_at > now()`,
+        [targetPlayerId]
+      );
+      const inserted = await client.query(
+        `INSERT INTO admin_punishments (player_id, punishment_type, reason, issued_by_player_id, expires_at)
+         VALUES ($1, 'mute', $2, $3, now() + ($4::int * interval '1 minute'))
+         RETURNING id, expires_at`,
+        [targetPlayerId, reason, actorPlayerId, durationMinutes]
+      );
+      mute = { id: String(inserted.rows[0].id), expiresAt: inserted.rows[0].expires_at, reason };
+    }
+
     await client.query(
       `INSERT INTO player_staff_actions (
          actor_player_id, actor_role, target_player_id, target_role,
@@ -516,7 +541,7 @@ export async function executeBattleStaffAction(db, body) {
         targetRole,
         contract.action,
         reason,
-        contract.action === "ban" ? durationMinutes : 0,
+        contract.action === "kick" ? 0 : durationMinutes,
         contract.source,
         roomName,
         mapName,
@@ -525,10 +550,10 @@ export async function executeBattleStaffAction(db, body) {
     await writeAuditEvent(client, {
       playerId: targetPlayerId,
       playerName: target.name,
-      eventType: contract.action === "ban" ? "staff_ban" : "staff_kick",
+      eventType: `staff_${contract.action}`,
       category: "moderation",
       severity: contract.action === "ban" ? "critical" : "warning",
-      description: `${contract.action === "ban" ? "Бан" : "Кик"} от ${actor.name}`,
+      description: `${{ ban: "Бан", kick: "Кик", mute: "Мут" }[contract.action]} от ${actor.name}`,
       source: "battle_staff",
       metadata: {
         actorPlayerId,
@@ -536,7 +561,7 @@ export async function executeBattleStaffAction(db, body) {
         actorRole,
         targetRole,
         reason,
-        durationMinutes: contract.action === "ban" ? durationMinutes : 0,
+        durationMinutes: contract.action === "kick" ? 0 : durationMinutes,
         permanent: contract.action === "ban" && durationMinutes === 0,
         roomName,
         mapName,
@@ -551,6 +576,7 @@ export async function executeBattleStaffAction(db, body) {
       actor: { playerId: actorPlayerId, role: actorRole },
       target: { playerId: targetPlayerId, role: targetRole },
       invalidateBanPlayerId: contract.action === "ban" ? targetPlayerId : 0,
+      ...(mute ? { mute } : {}),
     };
   } catch (error) {
     try {

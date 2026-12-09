@@ -11,6 +11,8 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { URL, fileURLToPath } from "node:url";
 import { createAdminLogsApi } from "./admin-logs/admin-api.js";
 import { allocateSeasonExperience, readPlayerProgression } from "./player-progression.js";
+import { coinsForLevelUps, experienceForLevel, levelForExperience } from "./player-levels.js";
+import { readShopSeasonState, shopSeasonNumber, isShopSeasonEnabled } from "./shop-seasons.js";
 import { touchPlayerActivity, writeAuditEvent } from "./admin-logs/audit-store.js";
 import { CLAN_ENHANCER_PRICES, PLAYER_ENHANCER_PRICES, TAUNT_PRICES } from "./shop-prices.js";
 import { createClanWars, WAR_MAPS } from "./clan-wars.js";
@@ -32,7 +34,7 @@ import {
 } from "./case-loot.js";
 
 const PORT = Number(process.env.PORT || 3000);
-const API_BUILD_ID = "railway-api-2026-12-08-season-admin";
+const API_BUILD_ID = "railway-api-2026-12-09-training-seasons";
 const WORKSHOP_ENABLED = false;
 const ENHANCERS_ENABLED = false;
 const DEFAULT_KEY = process.env.DEFAULT_KEY || "contra-revive-key";
@@ -75,7 +77,7 @@ const START_MONEY = Number(process.env.START_MONEY || 1000);
 const START_LEVEL = Number(process.env.START_LEVEL || 1);
 const START_EXP = Number(process.env.START_EXP || 0);
 const START_EXP_MAX = Number(process.env.START_EXP_MAX || 1000);
-const LEVEL_EXP_STEP = Math.max(1, Number(process.env.LEVEL_EXP_STEP || START_EXP_MAX || 1000));
+const LEVEL_EXP_STEP = Math.max(1, Math.trunc(Number(process.env.LEVEL_EXP_STEP || START_EXP_MAX) || 1000));
 // Базовая цена одежды и fallback-каталога. Цены насмешек и усилителей
 // настраиваются независимо в shop-prices.js.
 const SHOP_PRICE = 100;
@@ -2594,6 +2596,21 @@ const shopWearDisplayOrder = [...shopWears]
   .sort((a, b) => (shopWearLayout.get(a.id)?.rank ?? -1) - (shopWearLayout.get(b.id)?.rank ?? -1))
   .map((item) => ({ ...item, shopSection: shopWearLayout.get(item.id)?.section ?? "No season" }));
 
+const shopSeasonCatalog = [];
+for (const [items, field] of [[shopWeaponDisplayOrder, "weaponCount"], [shopWearDisplayOrder, "wearCount"]]) {
+  for (const item of items) {
+    const season = shopSeasonNumber(item.shopSection);
+    if (!season || item.shopStarter) continue;
+    let entry = shopSeasonCatalog.find(row => row.season === season);
+    if (!entry) {
+      entry = { season, weaponCount: 0, wearCount: 0 };
+      shopSeasonCatalog.push(entry);
+    }
+    entry[field]++;
+  }
+}
+shopSeasonCatalog.sort((a, b) => a.season - b.season);
+
 // Hidden from the live shop: 2 "Лимонадный глоток", 6 "Пальцестрел",
 // 9 "Самолеты", 10 "Секир-башка", 11 "Подозрительность".
 const canonicalTaunts = Object.entries(TAUNT_PRICES).map(([id, prices]) => taunt(Number(id), prices));
@@ -2716,15 +2733,13 @@ const maps = [
 ];
 
 function starterAccount(name = "ContraCity", id = 1, key = DEFAULT_KEY) {
+  const progression = levelStateForExp(Math.max(START_EXP, experienceForLevel(START_LEVEL, LEVEL_EXP_STEP)));
   return {
     id,
     key,
     name: cleanName(name),
     fullName: "Contra City Player",
-    level: START_LEVEL,
-    exp: START_EXP,
-    expMin: 0,
-    expMax: START_EXP_MAX,
+    ...progression,
     money: START_MONEY,
     view: {
       hat: 0,
@@ -2926,6 +2941,9 @@ async function runMigrations() {
     try {
       await client.query("BEGIN");
       await client.query(`SET LOCAL statement_timeout = ${Math.trunc(POSTGRES_MIGRATION_TIMEOUT_MS)}`);
+      if (version === "069_player_level_experience") {
+        await client.query("SELECT set_config('contra.level_exp_step', $1, true)", [String(LEVEL_EXP_STEP)]);
+      }
       await client.query({ text: sql, query_timeout: POSTGRES_MIGRATION_TIMEOUT_MS });
       await client.query("INSERT INTO schema_migrations (version) VALUES ($1) ON CONFLICT DO NOTHING", [version]);
       await client.query("COMMIT");
@@ -3058,7 +3076,7 @@ async function loadPostgresStore() {
   await refreshClanBannerSchema(pgPool);
   const players = await pgPool.query("SELECT * FROM players ORDER BY id");
   const inventory = await pgPool.query("SELECT player_id, item_data FROM player_inventory ORDER BY player_id, created_at, item_key");
-  const abilities = await pgPool.query("SELECT player_id, ability_id, ability_level FROM player_abilities ORDER BY player_id, ability_id");
+  const abilities = await pgPool.query("SELECT player_id, ability_id, ability_level, active_level FROM player_abilities ORDER BY player_id, ability_id");
   const clansTable = await pgPool.query("SELECT to_regclass('public.clans') AS name");
   const clans = clansTable.rows[0]?.name
     ? await pgPool.query("SELECT * FROM clans ORDER BY id")
@@ -3093,7 +3111,7 @@ async function loadPostgresStore() {
   const abilitiesByPlayer = new Map();
   for (const row of abilities.rows) {
     const list = abilitiesByPlayer.get(row.player_id) || [];
-    list.push({ i: Number(row.ability_id), l: Number(row.ability_level) });
+    list.push(trainingAbilityFromRow(row));
     abilitiesByPlayer.set(row.player_id, list);
   }
 
@@ -3325,12 +3343,12 @@ async function savePostgresStore(nextStore) {
       await client.query("DELETE FROM player_abilities WHERE player_id = $1", [account.id]);
       for (const ability of account.abilities || []) {
         await client.query(
-          `INSERT INTO player_abilities (player_id, ability_id, ability_level, updated_at)
-           VALUES ($1, $2, $3, now())
+          `INSERT INTO player_abilities (player_id, ability_id, ability_level, active_level, updated_at)
+           VALUES ($1, $2, $3, $4, now())
            ON CONFLICT (player_id, ability_id) DO UPDATE SET
-             ability_level = EXCLUDED.ability_level,
+             ability_level = EXCLUDED.ability_level, active_level = EXCLUDED.active_level,
              updated_at = now()`,
-          [account.id, Number(ability.i || 0), Number(ability.l || 1)]
+          [account.id, Number(ability.i || 0), Number(ability.l || 1), ability.a ?? null]
         );
       }
 
@@ -3526,7 +3544,7 @@ async function savePostgresStore(nextStore) {
 let store = await initStore();
 const websiteRegistrationToken = process.env.SITE_REGISTRATION_TOKEN;
 const websiteAccount = pgPool && websiteRegistrationToken
-  ? createWebsiteAccount(pgPool, { loginLink, activePlayerBan, levelExpStep: LEVEL_EXP_STEP, launcherGame: prepareWebsiteLauncherGame, launcherTelegramCheck: readWebsiteLauncherTelegram, keyActions: rotateLauncherGameLink })
+  ? createWebsiteAccount(pgPool, { loginLink, activePlayerBan, levelExpStep: LEVEL_EXP_STEP, shopSeasonCatalog, launcherGame: prepareWebsiteLauncherGame, launcherTelegramCheck: readWebsiteLauncherTelegram, keyActions: rotateLauncherGameLink })
   : null;
 const websiteRegistration = pgPool && websiteRegistrationToken && process.env.BREVO_API_KEY && process.env.BREVO_SENDER_EMAIL
   ? createWebsiteRegistration({
@@ -4033,7 +4051,9 @@ async function accountFromRequestUnchecked(url) {
     return null;
   }
 
-  const skipPreRefresh = isEquipmentSelectionSaveRequest(url) || (requestPage === "pl" && requestAction === "progression");
+  const skipPreRefresh = isEquipmentSelectionSaveRequest(url) ||
+    (requestPage === "pl" && requestAction === "progression") ||
+    (requestPage === "shop" && requestAction === "season_catalog");
   const cached = store.accounts[credentials.id] ? normalizeAccount(store.accounts[credentials.id]) : null;
   if (cached && cached.key === credentials.key) {
     store.accounts[credentials.id] = cached;
@@ -4144,7 +4164,7 @@ async function loadPostgresAccount(id) {
     [Number(row.id)]
   );
   const abilities = await pgPool.query(
-    "SELECT ability_id, ability_level FROM player_abilities WHERE player_id = $1 ORDER BY ability_id",
+    "SELECT ability_id, ability_level, active_level FROM player_abilities WHERE player_id = $1 ORDER BY ability_id",
     [Number(row.id)]
   );
   const weaponStats = await pgPool.query(
@@ -4178,7 +4198,7 @@ async function loadPostgresAccount(id) {
   const account = accountFromPostgresRow(
     row,
     inventory.rows.map((itemRow) => jsonValue(itemRow.item_data, {})),
-    abilities.rows.map((abilityRow) => ({ i: Number(abilityRow.ability_id), l: Number(abilityRow.ability_level) })),
+    abilities.rows.map(trainingAbilityFromRow),
     weaponStats.rows.map((statRow) => ({
       wid: Number(statRow.weapon_id),
       wt: Number(statRow.weapon_type),
@@ -6054,7 +6074,8 @@ async function resolveBattlePassCaseReward(body = {}) {
         replayed: true,
         battlePass: storeEntitlementPayload(state),
         caseOpening,
-        caseResolution: existingDecision
+        caseResolution: existingDecision,
+        vcur: Number(player.money || 0)
       };
     }
 
@@ -6234,7 +6255,7 @@ async function resolveBattlePassCaseReward(body = {}) {
         specialCaseFragments: fragmentsBefore
       },
       newValue: {
-        balance: balanceAfter,
+        balance: experienceState?.balance ?? balanceAfter,
         exp: experienceState?.exp ?? expBefore,
         specialCaseFragments: fragmentsAfter,
         award: decision.award
@@ -6254,7 +6275,8 @@ async function resolveBattlePassCaseReward(body = {}) {
       ok: true,
       battlePass,
       caseOpening,
-      caseResolution: decision
+      caseResolution: decision,
+      vcur: fresh?.money ?? experienceState?.balance ?? balanceAfter
     };
   } catch (error) {
     await client.query("ROLLBACK").catch(() => {});
@@ -8442,13 +8464,13 @@ function normalizePlayerStats(rawStats = {}) {
 
 function levelStateForExp(totalExp, currentLevel = START_LEVEL) {
   const exp = statNumber(totalExp, START_EXP);
-  const calculatedLevel = Math.floor(exp / LEVEL_EXP_STEP) + 1;
+  const calculatedLevel = levelForExperience(exp, LEVEL_EXP_STEP);
   const level = Math.max(1, calculatedLevel, statNumber(currentLevel, START_LEVEL || 1));
   return {
     level,
     exp,
-    expMin: (level - 1) * LEVEL_EXP_STEP,
-    expMax: level * LEVEL_EXP_STEP
+    expMin: experienceForLevel(level, LEVEL_EXP_STEP),
+    expMax: experienceForLevel(level + 1, LEVEL_EXP_STEP)
   };
 }
 
@@ -8457,7 +8479,7 @@ async function awardPlayerExperience(client, playerId, amount, source = "game_ap
   const expGain = statNumber(amount, 0);
   if (!Number.isInteger(id) || id <= 0 || expGain <= 0) return null;
 
-  const row = await client.query("SELECT level, exp, exp_min, exp_max FROM players WHERE id = $1 FOR UPDATE", [id]);
+  const row = await client.query("SELECT level, exp, exp_min, exp_max, money FROM players WHERE id = $1 FOR UPDATE", [id]);
   const player = row.rows[0];
   if (!player) return null;
 
@@ -8470,22 +8492,26 @@ async function awardPlayerExperience(client, playerId, amount, source = "game_ap
   if (allocation.surplus > 0 && next.level < allocation.maxLevel) {
     // Older rows can have XP ahead of their recorded level. Keep the XP and repair the level up to this cap.
     next.level = allocation.maxLevel;
-    next.expMin = (next.level - 1) * LEVEL_EXP_STEP;
-    next.expMax = next.level * LEVEL_EXP_STEP;
+    next.expMin = experienceForLevel(next.level, LEVEL_EXP_STEP);
+    next.expMax = experienceForLevel(next.level + 1, LEVEL_EXP_STEP);
   }
 
+  const levelCoins = coinsForLevelUps(oldLevel, next.level);
+  const oldBalance = Number(player.money);
+  let balance = oldBalance;
   let updatedAt = null;
   if (next.exp !== oldExp || next.level !== oldLevel) {
     const update = await client.query(
       `UPDATE players
-       SET level = $2, exp = $3, exp_min = $4, exp_max = $5, updated_at = clock_timestamp()
-       WHERE id = $1 RETURNING updated_at`,
-      [id, next.level, next.exp, next.expMin, next.expMax]
+       SET level = $2, exp = $3, exp_min = $4, exp_max = $5, money = money + $6, updated_at = clock_timestamp()
+       WHERE id = $1 RETURNING updated_at, money`,
+      [id, next.level, next.exp, next.expMin, next.expMax, levelCoins]
     );
     updatedAt = postgresTimestamp(update.rows[0].updated_at);
+    balance = Number(update.rows[0].money);
   }
 
-  console.log(`[battle-exp] player=${id} add=${expGain} exp=${oldExp}->${next.exp} level=${oldLevel}->${next.level} next=${next.expMax} season=${allocation.season ?? "off"} surplusAdd=${allocation.surplus}`);
+  console.log(`[battle-exp] player=${id} add=${expGain} exp=${oldExp}->${next.exp} level=${oldLevel}->${next.level} next=${next.expMax} season=${allocation.season ?? "off"} surplusAdd=${allocation.surplus} levelCoins=${levelCoins}`);
   await writeAuditEvent(client, {
     playerId: id,
     eventType: next.level !== oldLevel ? "level_change" : "experience_change",
@@ -8496,8 +8522,11 @@ async function awardPlayerExperience(client, playerId, amount, source = "game_ap
       : allocation.surplus > 0
         ? `Начислено ${allocation.regular} опыта и ${allocation.surplus} сверхопыта`
         : `Начислено ${expGain} опыта`,
-    oldValue: { exp: oldExp, level: oldLevel },
-    newValue: { exp: next.exp, level: next.level, delta: allocation.regular, surplusDelta: allocation.surplus, season: allocation.season },
+    oldValue: { exp: oldExp, level: oldLevel, ...(levelCoins > 0 ? { balance: oldBalance } : {}) },
+    newValue: {
+      exp: next.exp, level: next.level, delta: allocation.regular, surplusDelta: allocation.surplus, season: allocation.season,
+      ...(levelCoins > 0 ? { levelCoins, balance } : {})
+    },
     source
   });
   return {
@@ -8511,6 +8540,8 @@ async function awardPlayerExperience(client, playerId, amount, source = "game_ap
     exp: next.exp,
     levelBefore: oldLevel,
     level: next.level,
+    levelCoins,
+    balance,
     expMin: next.expMin,
     expMax: next.expMax
   };
@@ -8520,8 +8551,8 @@ function cacheCommittedExperience(experience) {
   if (!experience?.updatedAt) return;
   const cached = store.accounts[String(experience.playerId)];
   if (!cached || isOlderPostgresSnapshot(experience.updatedAt, cached.updatedAt)) return;
-  const { level, exp, expMin, expMax, updatedAt } = experience;
-  Object.assign(cached, { level, exp, expMin, expMax, updatedAt });
+  const { level, exp, expMin, expMax, balance, updatedAt } = experience;
+  Object.assign(cached, { level, exp, expMin, expMax, money: balance, updatedAt });
 }
 
 async function awardClanExperience(client, playerId, amount) {
@@ -8674,16 +8705,22 @@ function inventoryPayload(account) {
   };
 }
 
-function shopPayload() {
+function shopGearPayload(state, includeUpgrades) {
+  const visible = item => isShopSeasonEnabled(state, shopSeasonNumber(item.shopSection));
+  return {
+    shopRevision: state.revision,
+    weap: {
+      ...(includeUpgrades ? { upg: clone(shopWeaponUpgrades) } : {}),
+      items: clone(shopWeaponDisplayOrder.filter(visible))
+    },
+    wear: { items: clone(shopWearDisplayOrder.filter(visible)) }
+  };
+}
+
+function shopPayload(state) {
   return {
     result: true,
-    weap: {
-      upg: clone(shopWeaponUpgrades),
-      items: clone(shopWeaponDisplayOrder)
-    },
-    wear: {
-      items: clone(shopWearDisplayOrder)
-    },
+    ...shopGearPayload(state, true),
     taunt: {
       items: clone(shopTaunts)
     },
@@ -8698,11 +8735,30 @@ function logShopItemsPayload(account, act) {
   console.log(`[shop-items] account=${account?.id || "unknown"} act=${act || "items"} weapons=${shopWeapons.length} ids=${weapons}`);
 }
 
+function trainingRequiredLevel(mark) {
+  return mark <= 2 ? 1 : (mark - 2) * 10 + 1;
+}
+
+function trainingLevelCap(level) {
+  return Math.max(2, Math.min(5, 2 + Math.floor((Number(level) - 1) / 10)));
+}
+
+function trainingAbilityFromRow(row) {
+  return { i: Number(row.ability_id), l: Number(row.ability_level), a: Number(row.active_level ?? row.ability_level) };
+}
+
+function trainingAbilities(account) {
+  const cap = trainingLevelCap(account.level);
+  return (account.abilities || []).map(({ i, l, a }) => ({
+    i: Number(i), l: Number(l), a: Math.min(Number(l), Number(a ?? l), cap)
+  }));
+}
+
 function abilitiesPayload(account) {
   return {
     result: true,
     b: clone(abilityCatalog),
-    u: clone(account.abilities || [])
+    u: trainingAbilities(account)
   };
 }
 
@@ -9269,6 +9325,25 @@ async function resetStatistic(account, url) {
   persist(account);
   console.log(`[stats-reset] json player=${account.id} type=${type} scope=${scope} before=${money} after=${account.money}`);
   return ok({ req: "", vcur: account.money });
+}
+
+function battleEquipmentSeasons(account) {
+  const weapons = Object.fromEntries(defaultWeapons.map(item => [item.w_id, 0]));
+  for (const id of Object.values(account.weap || {}).map(Number)) {
+    if (id > 0 && !Object.hasOwn(weapons, id)) {
+      const section = shopWeaponLayout.get(id) ?? (shopWeaponsById.has(id) ? "Other" : "");
+      weapons[id] = section === "Other" ? 0 : shopSeasonNumber(section) || -1;
+    }
+  }
+  const wears = {};
+  for (const key of viewWearKeys) {
+    const id = Number(account.view?.[key]);
+    if (id > 0) {
+      const section = shopWearLayout.get(id)?.section;
+      wears[id] = section === "Other" ? 0 : shopSeasonNumber(section) || -1;
+    }
+  }
+  return { weapons, wears };
 }
 
 function usesProfileObjectLoadout(account, url) {
@@ -12744,7 +12819,7 @@ function recordPurchase(account, item, price) {
     });
 }
 
-async function buyItemPostgres(account, item, price) {
+async function buyItemPostgres(account, item, price, season) {
   return enqueuePostgresMutation(async () => {
     let client = null;
     try {
@@ -12757,6 +12832,11 @@ async function buyItemPostgres(account, item, price) {
 
       client = await pgPool.connect();
       await client.query("BEGIN");
+
+      if (season && !isShopSeasonEnabled(await readShopSeasonState(client, "FOR SHARE"), season)) {
+        await client.query("ROLLBACK");
+        return { result: false, err: [1], error: "shop_season_inactive" };
+      }
 
       const player = await client.query("SELECT * FROM players WHERE id = $1 FOR UPDATE", [Number(account.id)]);
       const row = player.rows[0];
@@ -12839,13 +12919,18 @@ async function buyItemPostgres(account, item, price) {
 
 async function buyItem(account, item) {
   if (!item) return { result: false, err: [1] };
+  const section = isWeaponItem(item) ? shopWeaponLayout.get(Number(item.w_id)) : shopWearLayout.get(item.id)?.section;
+  const season = shopSeasonNumber(section);
   const price = itemPrice(item);
   if (isWeaponItem(item) && !isValidShopPrice(price)) {
     console.error(`[buy-item] invalid weapon price player=${account.id} key=${inventoryItemKey(item)} item=${inventoryItemId(item)} price=${price}`);
     return { result: false, err: [1] };
   }
   if (pgPool) {
-    return buyItemPostgres(account, item, price);
+    return buyItemPostgres(account, item, price, season);
+  }
+  if (!isShopSeasonEnabled(await readShopSeasonState(null), season)) {
+    return { result: false, err: [1], error: "shop_season_inactive" };
   }
   if (isWeaponItem(item) && hasInventoryItem(account, item)) {
     return ok({ req: "", vcur: account.money });
@@ -13509,97 +13594,103 @@ async function changeName(account, url) {
   });
 }
 
-async function buyAbilityPostgres(account, url) {
-  const id = Number(url.searchParams.get("id") || 0);
-  return enqueuePostgresMutation(async () => {
-    let client = null;
-    try {
-      client = await pgPool.connect();
-      await client.query("BEGIN");
+function trainingMutation(ability, id, playerLevel, money, url, selecting) {
+  const purchased = Number(ability?.l || 0);
+  const rawLevel = url.searchParams.get("level");
+  const level = rawLevel === null && !selecting ? purchased + 1 : Number(rawLevel);
+  const cap = trainingLevelCap(playerLevel);
+  if (!Number.isInteger(id) || id <= 0 || !Number.isInteger(level) ||
+      (rawLevel !== null && !/^[0-5]$/.test(rawLevel))) {
+    return { result: false, error: "invalid_training_level" };
+  }
+  if (selecting) {
+    if (!ability || rawLevel === null || level > purchased) {
+      return { result: false, error: "invalid_training_level" };
+    }
+    if (level > cap) return { result: false, error: "training_level_locked", requiredLevel: trainingRequiredLevel(level) };
+    return ok({ req: "", ability: { i: id, l: purchased, a: level }, vcur: money });
+  }
+  if (rawLevel !== null && level > 0 && level <= purchased) {
+    return ok({ req: "", ability: { ...ability, a: Math.min(purchased, Number(ability.a ?? purchased), cap) }, vcur: money, replayed: true });
+  }
+  const next = abilityCatalog.find(item => Number(item.i) === id && Number(item.l) === level);
+  if (!next || level !== purchased + 1) return { result: false, error: "invalid_training_level" };
+  if (level > cap) return { result: false, error: "training_level_locked", requiredLevel: trainingRequiredLevel(level) };
+  const price = itemPrice(next);
+  if (money < price) return { result: false, err: [2] };
+  return ok({ req: "", ability: { i: id, l: level, a: level }, vcur: money - price });
+}
 
-      const player = await client.query("SELECT * FROM players WHERE id = $1 FOR UPDATE", [Number(account.id)]);
-      const row = player.rows[0];
-      if (!row || row.cckey !== account.key) {
+async function changeTraining(account, url, selecting = false) {
+  const id = Number(url.searchParams.get("id") || 0);
+  if (!pgPool) {
+    const owned = (account.abilities || []).find(ability => Number(ability.i) === id);
+    const change = trainingMutation(owned, id, account.level, account.money, url, selecting);
+    if (!change.result || change.replayed) return change;
+    account.abilities = (account.abilities || []).filter(ability => Number(ability.i) !== id);
+    account.abilities.push(change.ability);
+    account.money = change.vcur;
+    persist(account);
+    return change;
+  }
+  return enqueuePostgresMutation(async () => {
+    const client = await pgPool.connect();
+    try {
+      await client.query("BEGIN");
+      const { rows: [player] } = await client.query(
+        "SELECT cckey, level, money FROM players WHERE id = $1 FOR UPDATE", [Number(account.id)]
+      );
+      if (!player || player.cckey !== account.key) {
         await client.query("ROLLBACK");
         return { result: false, error: "1" };
       }
-
-      const ownedAbilities = await client.query("SELECT ability_id, ability_level FROM player_abilities WHERE player_id = $1", [Number(account.id)]);
-      const abilities = ownedAbilities.rows.map((abilityRow) => ({
-        i: Number(abilityRow.ability_id),
-        l: Number(abilityRow.ability_level)
-      }));
-      const next = abilityCatalog.find(
-        (ability) => Number(ability.i) === id && !abilities.some((owned) => Number(owned.i) === id && Number(owned.l) >= Number(ability.l))
+      const { rows: [row] } = await client.query(
+        "SELECT ability_id, ability_level, active_level FROM player_abilities WHERE player_id = $1 AND ability_id = $2",
+        [Number(account.id), Number.isSafeInteger(id) && id <= 2147483647 ? id : 0]
       );
-      if (!next) {
+      const money = Number(player.money);
+      const owned = row ? trainingAbilityFromRow(row) : null;
+      const change = trainingMutation(owned, id, player.level, money, url, selecting);
+      if (!change.result || change.replayed) {
         await client.query("ROLLBACK");
-        return ok({ req: "" });
+        return change;
       }
-
-      const price = itemPrice(next);
-      const money = Number(row.money || 0);
-      if (money < price) {
+      const next = change.ability;
+      if (selecting && owned.a === next.a) {
         await client.query("ROLLBACK");
-        return { result: false, err: [2] };
+        return change;
       }
-
-      const nextMoney = money - price;
-      await client.query("UPDATE players SET money = $2, updated_at = now() WHERE id = $1", [Number(account.id), nextMoney]);
-      await client.query("DELETE FROM player_abilities WHERE player_id = $1 AND ability_id = $2", [Number(account.id), id]);
+      await client.query("UPDATE players SET money = $2, updated_at = clock_timestamp() WHERE id = $1", [Number(account.id), change.vcur]);
       await client.query(
-        `INSERT INTO player_abilities (player_id, ability_id, ability_level, updated_at)
-         VALUES ($1, $2, $3, now())
+        `INSERT INTO player_abilities (player_id, ability_id, ability_level, active_level, updated_at)
+         VALUES ($1, $2, $3, $4, now())
          ON CONFLICT (player_id, ability_id) DO UPDATE SET
-           ability_level = EXCLUDED.ability_level,
-           updated_at = now()`,
-        [Number(account.id), Number(next.i), Number(next.l)]
+           ability_level = EXCLUDED.ability_level, active_level = EXCLUDED.active_level, updated_at = now()`,
+        [Number(account.id), next.i, next.l, next.a]
       );
-
-      await auditGameEvent(client, {
-        playerId: account.id,
-        eventType: "purchase",
-        category: "abilities",
-        description: `Покупка способности #${next.i}, уровень ${next.l} за ${price} монет`,
-        oldValue: { balance: money, ability: abilities.find((owned) => Number(owned.i) === id) || null },
-        newValue: { balance: nextMoney, ability: { id: Number(next.i), level: Number(next.l) } },
-        metadata: { price: Number(price) }
-      });
-
+      if (!selecting) {
+        await auditGameEvent(client, {
+          playerId: account.id,
+          eventType: "purchase",
+          category: "abilities",
+          description: `Покупка способности #${next.i}, уровень ${next.l} за ${money - change.vcur} монет`,
+          oldValue: { balance: money, ability: owned },
+          newValue: { balance: change.vcur, ability: { id: next.i, level: next.l } },
+          metadata: { price: money - change.vcur }
+        });
+      }
       await client.query("COMMIT");
-
       const fresh = await loadPostgresAccount(account.id);
-      if (fresh) {
-        store.accounts[String(fresh.id)] = fresh;
-      }
-
-      return ok({ req: "", vcur: nextMoney });
+      if (fresh) store.accounts[String(fresh.id)] = fresh;
+      return change;
     } catch (error) {
-      try {
-        await client.query("ROLLBACK");
-      } catch {
-        // The original error is more useful for diagnostics.
-      }
-      console.error("[postgres] buy ability failed", error);
+      await client.query("ROLLBACK").catch(() => {});
+      console.error("[postgres] change training failed", error);
       return { result: false, err: [1] };
     } finally {
-      if (client) client.release();
+      client.release();
     }
   });
-}
-
-async function buyAbility(account, url) {
-  if (pgPool) return buyAbilityPostgres(account, url);
-  const id = Number(url.searchParams.get("id") || 0);
-  const next = abilityCatalog.find((ability) => Number(ability.i) === id && !account.abilities.some((owned) => Number(owned.i) === id && Number(owned.l) >= Number(ability.l)));
-  if (!next) return ok({ req: "" });
-  const price = itemPrice(next);
-  if (account.money < price) return { result: false, err: [2] };
-  account.money -= price;
-  account.abilities = account.abilities.filter((owned) => Number(owned.i) !== id);
-  account.abilities.push({ i: next.i, l: next.l });
-  persist(account);
-  return ok({ req: "" });
 }
 
 // Expedition persistent inventory is intentionally separate from the legacy weapon/
@@ -13936,6 +14027,10 @@ async function routeAjax(url, resolvedAccount = null, requestOrigin = null) {
         await profileAccountForView(account, url),
         { objectLoadout }
       );
+      if (!objectLoadout && url.searchParams.get("battle_equipment") === "1") {
+        payload.battleEquipmentSeasons = battleEquipmentSeasons(account);
+        payload.battleTraining = trainingAbilities(account).map(({ i, a }) => ({ i, l: a }));
+      }
       if (url.searchParams.get("ai") === "1") {
         const deliveredItems = await claimPendingInventoryDeliveries(account.id);
         if (deliveredItems.length) {
@@ -13955,14 +14050,20 @@ async function routeAjax(url, resolvedAccount = null, requestOrigin = null) {
   }
 
   if (page === "shop") {
+    if (act === "season_catalog") {
+      const state = await readShopSeasonState(pgPool);
+      return Number(url.searchParams.get("revision") ?? -1) === state.revision
+        ? ok({ shopRevision: state.revision })
+        : ok(shopGearPayload(state, false));
+    }
     if (act === "items") {
       logShopItemsPayload(account, act);
-      return shopPayload();
+      return shopPayload(await readShopSeasonState(pgPool));
     }
     if (act === "assemb") return ok({ assemblage: clone(shopAssemblages) });
     if (["wear", "weap", "weapinf", "act"].includes(act)) {
       logShopItemsPayload(account, act);
-      return shopPayload();
+      return shopPayload(await readShopSeasonState(pgPool));
     }
   }
 
@@ -13980,7 +14081,7 @@ async function routeAjax(url, resolvedAccount = null, requestOrigin = null) {
         url.searchParams.get("dur")
       );
     }
-    if (act === "babil") return await buyAbility(account, url);
+    if (act === "babil" || act === "sabil") return await changeTraining(account, url, act === "sabil");
     if (act === "bmap") return ok({ req: "" });
     return { result: false, err: [1] };
   }
@@ -14875,7 +14976,10 @@ async function recordBattleEvent(event) {
 
     await client.query("COMMIT");
     cacheCommittedExperience(experience);
-    return { ok: true, storage: "postgres", roomId, type, achievements };
+    const levelReward = experience?.levelCoins > 0
+      ? { playerId: experience.playerId, level: experience.level, coins: experience.levelCoins }
+      : null;
+    return { ok: true, storage: "postgres", roomId, type, achievements, ...(levelReward ? { levelReward } : {}) };
   } catch (error) {
     await client.query("ROLLBACK");
     throw error;
@@ -15777,7 +15881,21 @@ async function handleHttpRequest(req, res) {
            AND (expires_at IS NULL OR expires_at > now())`,
         [ids]
       ) : { rows: [] };
-      sendJson(res, { ok: true, bannedPlayerIds: result.rows.map(row => Number(row.player_id)) });
+      const muteRows = body.includeMutes === true && pgPool && ids.length ? (await pgPool.query(
+        `SELECT DISTINCT ON (player_id) player_id, id, reason, expires_at
+         FROM admin_punishments
+         WHERE player_id = ANY($1::bigint[]) AND punishment_type = 'mute'
+           AND issued_by_player_id IS NOT NULL AND revoked_at IS NULL AND expires_at > now()
+         ORDER BY player_id, id DESC`,
+        [ids]
+      )).rows : [];
+      sendJson(res, {
+        ok: true,
+        bannedPlayerIds: result.rows.map(row => Number(row.player_id)),
+        ...(body.includeMutes === true ? { mutes: muteRows.map(row => ({
+          playerId: Number(row.player_id), id: String(row.id), reason: row.reason, expiresAt: row.expires_at,
+        })) } : {}),
+      });
     } catch (error) {
       sendJson(res, { ok: false, error: "active_ban_check_failed" }, serviceErrorStatus(error));
     }

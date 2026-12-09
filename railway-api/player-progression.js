@@ -1,4 +1,5 @@
 import { writeAuditEvent } from "./admin-logs/audit-store.js";
+import { experienceForLevel, maximumSeasonLevel } from "./player-levels.js";
 
 const BADGE_THRESHOLDS = Object.freeze([15000, 25000, 35000, 45000]);
 
@@ -67,7 +68,7 @@ export async function allocateSeasonExperience(client, playerId, oldLevel, oldEx
     "SELECT max_level FROM player_progression_seasons WHERE id = $1",
     [control.season_id]
   );
-  const remaining = oldLevel >= season.max_level ? 0 : Math.max(0, (season.max_level - 1) * levelStep - oldExp);
+  const remaining = oldLevel >= season.max_level ? 0 : Math.max(0, experienceForLevel(season.max_level, levelStep) - oldExp);
   const regular = Math.min(amount, remaining);
   const surplus = amount - regular;
   if (surplus > 0) {
@@ -83,7 +84,7 @@ export async function allocateSeasonExperience(client, playerId, oldLevel, oldEx
 
 export async function changeProgressionSettings(pool, body, actorPlayerId, levelStep) {
   const { revision, action, enabled, maxLevel } = body || {};
-  const maxSafeLevel = Math.min(32766, Math.floor(2147483647 / levelStep));
+  const maxSafeLevel = maximumSeasonLevel(levelStep);
   if (!Number.isInteger(revision) || revision < 1 ||
       (action === "toggle" ? typeof enabled !== "boolean" :
         action !== "advance" || !Number.isInteger(maxLevel) || maxLevel > maxSafeLevel)) {
