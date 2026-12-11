@@ -1,4 +1,5 @@
-const rewards = [1500, 2000, 3500];
+import { PVE_QUEST_REWARD } from './pve-quest-rewards.js';
+
 const amount = value => value.toLocaleString('ru-RU');
 
 export const WEEKLY_QUEST_FAMILIES = Object.freeze([
@@ -26,6 +27,6 @@ export const WEEKLY_QUEST_FAMILIES = Object.freeze([
   metric,
   variants: Object.freeze(targets.map((target, index) => Object.freeze({
     id: `weekly_${metric}_${index + 1}`, metric, title, description: describe(amount(target)),
-    target, reward: rewards[index]
+    target, ...PVE_QUEST_REWARD
   })))
 })));

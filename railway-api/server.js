@@ -12,12 +12,15 @@ import { URL, fileURLToPath } from "node:url";
 import { createAdminLogsApi } from "./admin-logs/admin-api.js";
 import { allocateSeasonExperience, readPlayerProgression } from "./player-progression.js";
 import { coinsForLevelUps, experienceForLevel, levelForExperience } from "./player-levels.js";
+import { readDailyTasks, recordDailyTaskSummary } from "./pvp-daily-tasks.js";
+import { readVipTier, vipReward, vipTierFor } from "./vip-status.js";
 import { readShopSeasonState, shopSeasonNumber, isShopSeasonEnabled } from "./shop-seasons.js";
 import { touchPlayerActivity, writeAuditEvent } from "./admin-logs/audit-store.js";
 import { CLAN_ENHANCER_PRICES, PLAYER_ENHANCER_PRICES, TAUNT_PRICES } from "./shop-prices.js";
 import { createClanWars, WAR_MAPS } from "./clan-wars.js";
 import { buildQuestSet, questPresentation, advanceQuest } from "./clan-contract-quests.js";
 import { readQuestState, storeQuestFacts } from "./pve-daily-quest-progress.js";
+import { readPveMapTimers } from "./pve-map-timers.js";
 import {
   executeBattleStaffAction,
   legacyPermissionPayload,
@@ -34,7 +37,8 @@ import {
 } from "./case-loot.js";
 
 const PORT = Number(process.env.PORT || 3000);
-const API_BUILD_ID = "railway-api-2026-12-09-telegram-optional-pc";
+const API_BUILD_ID = "railway-api-2026-12-11-admin-hoodie";
+const DAILY_LOGIN_REWARDS = Object.freeze([10, 15, 25, 35, 50]);
 const WORKSHOP_ENABLED = false;
 const ENHANCERS_ENABLED = false;
 const DEFAULT_KEY = process.env.DEFAULT_KEY || "contra-revive-key";
@@ -540,15 +544,17 @@ function hasValidTelegramLinkApiToken(req) {
 const CLAN_CREATE_LEVEL = 30;
 const CLAN_JOIN_LEVEL = 15;
 const CLAN_DEFAULT_MAX_MEMBERS = 5;
-const CLAN_MAX_MEMBERS = 50;
+const CLAN_MAX_MEMBERS = 15;
+const CLAN_EXPANSION_SIZE = 5;
+const CLAN_EXPANSION_PRICE = 500;
 const CLAN_COSTS = Object.freeze({
   create: 1500,
   requests: 500,
   changeName: 1500,
   changeTag: 1500,
   changeArm: 1500,
-  expandMember: 1000,
-  expandMembers: [1, 2, 3, 4, 5, 6, 7, 8, 9]
+  // Keep the legacy price table shape for previously released clients.
+  expandMembers: Array(9).fill(CLAN_EXPANSION_PRICE)
 });
 const CLAN_ERROR = Object.freeze({
   MISSING_MONEY: 101,
@@ -1677,8 +1683,27 @@ const correctedWeaponRapidityKeys = new Set(["ohca_basebalbat","sr_vintorez","hg
 // offer this mismatched duplicate in the shop.
 const hiddenShopWeaponIds = new Set([10, 47]); // ГОСТ Бита, GG_M134B01
 const PERMANENT_WEAPON_SHOP_PRICE = 500;
+// These are purchase IDs, which can differ from the client's localization IDs.
+const weaponShopTermsById = new Map([
+  [11, { price: 50, nlvl: 1 }],
+  [12, { price: 100, nlvl: 1 }],
+  [13, { price: 50, nlvl: 1 }],
+  [14, { price: 50, nlvl: 1 }],
+  [15, { price: 100, nlvl: 1 }],
+  [16, { price: 100, nlvl: 1 }],
+  [24, { price: 150, nlvl: 2 }], // Комиссар
+  [19, { price: 300, nlvl: 2 }],
+  [1010, { price: 150, nlvl: 3 }], // Егерь
+  [1003, { price: 150, nlvl: 3 }], // Берия
+  [66, { price: 250, nlvl: 4 }], // Мини Катюша
+  [23, { price: 300, nlvl: 5 }],
+  [18, { price: 300, nlvl: 5 }], // Начальник
+  [29, { price: 500, nlvl: 5 }],
+  [46, { price: 600, nlvl: 7 }] // Рык
+]);
+const defaultWeaponShopTerms = Object.freeze({ price: PERMANENT_WEAPON_SHOP_PRICE, nlvl: 1 });
 const canonicalShopWeaponCatalog = [...rebuiltShopWeaponCatalog, ...additionalShopWeaponCatalog]
-  .map((item) => withCanonicalShopWeaponStats({ ...item, price: PERMANENT_WEAPON_SHOP_PRICE, nlvl: 1 }));
+  .map((item) => ({ ...withCanonicalShopWeaponStats(item), ...(weaponShopTermsById.get(item.id) ?? defaultWeaponShopTerms) }));
 
 function weaponTypeForSname(sname) {
   const prefix = String(sname || "").toLowerCase().split("_")[0];
@@ -1748,6 +1773,7 @@ const gostWeapons = [
   [16, 7, 4]
 ].map(([id, starterId, reserve]) => {
   const starter = defaultWeapons.find((item) => item.w_id === starterId);
+  const { price, nlvl } = weaponShopTermsById.get(id) ?? defaultWeaponShopTerms;
   return {
     ...starter,
     id,
@@ -1757,7 +1783,8 @@ const gostWeapons = [
     desca: `w_${id}_desca`,
     ammo_tot: starter.ammo + reserve,
     krit: starter.krit + 2,
-    sc: cost(1000 + id, PERMANENT_WEAPON_SHOP_PRICE)
+    nlvl,
+    sc: cost(1000 + id, price)
   };
 });
 const gostWeaponIds = new Set(gostWeapons.map((item) => item.w_id));
@@ -2135,6 +2162,32 @@ const shopWearCatalog = {
   Heads: ["bald01", "bald02", "black01", "black02", "black03", "black04", "blond01", "blond02", "blond03", "brown01", "brown02", "brown03", "brown04", "spec01", "spec02", "spec03", "spec04", "franky", "thanos", "spec99"]
 };
 const wearPrices = {
+  // Вандал, Season 1
+  "Hats:cap02": { price: 250 },
+  "Masks:band01": { price: 200 },
+  "Shirts:hood04": { price: 300 },
+  "Gloves:bint02": { price: 150 },
+  "Pants:sport03": { price: 200 },
+  "Boots:sneak02": { price: 200 },
+  "Backpacks:darts": { price: 300 },
+  "Others:maz": { price: 250 },
+  // Экотеррор, Season 1
+  "Hats:hat03": { price: 250 },
+  "Masks:goog03": { price: 100 },
+  "Gloves:clock01": { price: 200 },
+  "Pants:pant01": { price: 150 },
+  "Boots:sneakV202": { price: 200 },
+  "Backpacks:turt01": { price: 300 },
+  "Others:ecograss": { price: 250 },
+  // Штурмовик, Season 1
+  "Hats:helm01": { price: 200 },
+  "Masks:klava01": { price: 100 },
+  "Shirts:armor02": { price: 300 },
+  "Gloves:glov01": { price: 150 },
+  "Pants:jeans01": { price: 150 },
+  "Boots:boot01": { price: 200 },
+  "Backpacks:back02": { price: 300 },
+  "Others:stormwhiskers": { price: 250 },
   //biker
   "Shirts:biker": { price: 1200, nlvl: 25, iS: 0 },
   "Pants:jeansB02": { price: 550, nlvl: 25, iS: 0 }, 
@@ -2279,7 +2332,7 @@ const wearPrices = {
   "Backpacks:popugagavai": { price: 220000, nlvl: 299, iS: 0 },  
   "Gloves:gavaigloves": { price: 220000, nlvl: 299, iS: 0 },
   //default shirts
-  "Shirts:hood05": { price: 325, nlvl: 3, iS: 0 },
+  "Shirts:hood05": { price: 300, nlvl: 3, iS: 0 },
   "Shirts:hood01": { price: 210, nlvl: 3, iS: 0 },
   "Shirts:hood02": { price: 255, nlvl: 3, iS: 0 },
   "Shirts:shirtB08": { price: 3999, nlvl: 42, iS: 0 },
@@ -2287,20 +2340,15 @@ const wearPrices = {
   "Pants:sport04": { price: 325, nlvl: 3, iS: 0 },
   "Pants:sport01": { price: 310, nlvl: 3, iS: 0 }
 };
-const whiteVandalWearPriceDonors = {
-  "Hats:cap02White": "Hats:cap02",
-  "Masks:band01White": "Masks:band01",
-  "Gloves:bint02White": "Gloves:bint02",
-  "Shirts:hood04White": "Shirts:hood04",
-  "Pants:sport03White": "Pants:sport03",
-  "Boots:sneak02White": "Boots:sneak02",
-  "Backpacks:dartsWhite": "Backpacks:darts",
-  "Others:mazWhite": "Others:maz",
-};
+const adminHoodieWear = wear(14901, wearSlotIds.Shirts, "adminHoodie", 0, "Shirts", {
+  name: "Кофта ADMIN",
+  desc: "Кофта с эмблемой ADMIN.",
+  desca: ""
+});
 const legacyShopWears = Object.entries(shopWearCatalog).flatMap(([slot, names]) =>
   names.map((sname, index) => {
     const key = `${slot}:${sname}`;
-    const config = wearPrices[whiteVandalWearPriceDonors[key] ?? key] ?? {};
+    const config = wearPrices[key] ?? {};
 
     return wear(
       10000 + wearSlotIds[slot] * 1000 + index + 1,
@@ -2624,7 +2672,7 @@ const weaponSnameKey = (item) => String(item?.sn || item?.sname || "").toLowerCa
 const canonicalWeaponsBySname = new Map([...defaultWeapons, ...canonicalShopWeapons]
   .filter((item) => !gostWeaponIds.has(item.w_id))
   .map((item) => [weaponSnameKey(item), item]).filter(([key]) => key));
-const canonicalWearsById = new Map(legacyShopWears.map((item) => [Number(item.w_id), item]));
+const canonicalWearsById = new Map([...legacyShopWears, adminHoodieWear].map((item) => [Number(item.w_id), item]));
 const canonicalTauntsById = new Map(canonicalTaunts.map((item) => [Number(item.t_id), item]));
 const canonicalEnhancersById = new Map(shopEnhancers.map((item) => [Number(item.e_id), item]));
 const viewWearKeys = ["hat", "head", "mask", "gloves", "shirt", "pants", "boots", "backpack", "other"];
@@ -2652,24 +2700,25 @@ const abilityValueDefinitions = {
   16: { type: "2", key: "zhdecdam", values: [5, 10, 15, 20, 25] }
 };
 
-// Пять цен: для 1, 2, 3, 4 и 5 уровня способности.
-const abilityPrices = {
-  1: [100, 150, 200, 400, 1200],
-  2: [100, 150, 200, 400, 1200],
-  3: [180, 200, 300, 600, 1800],
-  4: [180, 250, 350, 700, 2100],
-  5: [180, 200, 300, 600, 1800],
-  6: [130, 160, 210, 420, 1260],
-  7: [180, 250, 350, 700, 2100], // Барахольщик
-  8: [130, 160, 210, 420, 1260], // Немаленький
-  9: [130, 160, 210, 420, 1260], // Максималист
-  10: [180, 200, 300, 600, 1800], // Точность по ГОСТу
-  11: [130, 160, 210, 420, 1260], // Охотник за головами
-  12: [500, 500, 500, 500, 500],
-  13: [500, 500, 500, 500, 500],
-  14: [500, 500, 500, 500, 500],
-  15: [500, 500, 500, 500, 500],
-  16: [500, 500, 500, 500, 500]
+const abilityEntryPrices = [1260, 2940];
+// Цены отметок 3, 4 и 5 по каждой способности.
+const abilityAdvancedPrices = {
+  1: [200, 400, 1200],
+  2: [200, 400, 1200],
+  3: [300, 600, 1800],
+  4: [350, 700, 2100],
+  5: [300, 600, 1800],
+  6: [210, 420, 1260],
+  7: [350, 700, 2100], // Барахольщик
+  8: [210, 420, 1260], // Немаленький
+  9: [210, 420, 1260], // Максималист
+  10: [300, 600, 1800], // Точность по ГОСТу
+  11: [210, 420, 1260], // Охотник за головами
+  12: [500, 500, 500],
+  13: [500, 500, 500],
+  14: [500, 500, 500],
+  15: [500, 500, 500],
+  16: [500, 500, 500]
 };
 const abilityCatalog = [];
 
@@ -2683,7 +2732,7 @@ for (const [abilityIdText, definition] of Object.entries(abilityValueDefinitions
       v: JSON.stringify([{ t: definition.type, [definition.key]: String(definition.values[level - 1]) }]),
       sc: cost(
         5000 + abilityId * 10 + level,
-        abilityPrices[abilityId]?.[level - 1] ?? 100 * level
+        abilityEntryPrices[level - 1] ?? abilityAdvancedPrices[abilityId]?.[level - 3] ?? 100 * level
       )
     });
   }
@@ -3544,7 +3593,7 @@ async function savePostgresStore(nextStore) {
 let store = await initStore();
 const websiteRegistrationToken = process.env.SITE_REGISTRATION_TOKEN;
 const websiteAccount = pgPool && websiteRegistrationToken
-  ? createWebsiteAccount(pgPool, { loginLink, activePlayerBan, levelExpStep: LEVEL_EXP_STEP, shopSeasonCatalog, launcherGame: prepareWebsiteLauncherGame, launcherTelegramCheck: readWebsiteLauncherTelegram, keyActions: rotateLauncherGameLink })
+  ? createWebsiteAccount(pgPool, { loginLink, activePlayerBan, levelExpStep: LEVEL_EXP_STEP, shopSeasonCatalog, launcherGame: prepareWebsiteLauncherGame, launcherTelegramCheck: readWebsiteLauncherTelegram, keyActions: rotateLauncherGameLink, grantAdminHoodie })
   : null;
 const websiteRegistration = pgPool && websiteRegistrationToken && process.env.BREVO_API_KEY && process.env.BREVO_SENDER_EMAIL
   ? createWebsiteRegistration({
@@ -3807,7 +3856,8 @@ function normalizeViewInventory(view, rawInventory = []) {
     if (!wearId) continue;
 
     const canonical = canonicalWearsById.get(wearId);
-    if (!canonical) {
+    if (!canonical || (wearId === adminHoodieWear.w_id &&
+        (key !== "shirt" || !hasInventoryWear(inventory, wearId)))) {
       normalized[key] = 0;
       continue;
     }
@@ -4139,6 +4189,7 @@ function accountFromPostgresRow(row, inventory = [], abilities = [], weaponStats
     expMin: Number(row.exp_min),
     expMax: Number(row.exp_max),
     money: Number(row.money),
+    vipTier: vipTierFor(row),
     view: jsonValue(row.view, {}),
     weap: jsonValue(row.weap, {}),
     taun: jsonValue(row.taun, {}),
@@ -4151,6 +4202,52 @@ function accountFromPostgresRow(row, inventory = [], abilities = [], weaponStats
     createdAt: postgresTimestamp(row.created_at),
     updatedAt: postgresTimestamp(row.updated_at)
   });
+}
+
+async function grantAdminHoodie({ ccid }, actorId) {
+  if (!Number.isInteger(ccid) || ccid < 1 || ccid > 2147483647) {
+    return [400, { error: "invalid_ccid" }];
+  }
+
+  const client = await pgPool.connect();
+  try {
+    await client.query("BEGIN");
+    const { rows: [player] } = await client.query("SELECT name FROM players WHERE id = $1 FOR UPDATE", [ccid]);
+    if (!player) {
+      await client.query("ROLLBACK");
+      return [404, { error: "player_not_found" }];
+    }
+
+    const item = adminHoodieWear;
+    const itemKey = inventoryItemKey(item);
+    const inserted = await client.query(
+      `INSERT INTO player_inventory (player_id, item_key, item_type, item_data)
+       VALUES ($1, $2, $3, $4::jsonb)
+       ON CONFLICT (player_id, item_key) DO NOTHING
+       RETURNING item_key`,
+      [ccid, itemKey, item.itype, JSON.stringify(item)]
+    );
+    const granted = inserted.rowCount > 0;
+    if (granted) {
+      await auditGameEvent(client, {
+        playerId: ccid,
+        playerName: player.name,
+        eventType: "admin_hoodie_granted",
+        category: "admin",
+        description: "Выдана кофта ADMIN",
+        source: "website_admin",
+        newValue: { itemKey, wearId: item.w_id },
+        metadata: { actorPlayerId: actorId }
+      });
+    }
+    await client.query("COMMIT");
+    return [200, { grant: { ccid, name: player.name, granted } }];
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
 }
 
 async function loadPostgresAccount(id) {
@@ -8481,18 +8578,19 @@ function levelStateForExp(totalExp, currentLevel = START_LEVEL) {
   };
 }
 
-async function awardPlayerExperience(client, playerId, amount, source = "game_api") {
+async function awardPlayerExperience(client, playerId, amount, source = "game_api", options) {
   const id = Number(playerId || 0);
-  const expGain = statNumber(amount, 0);
-  if (!Number.isInteger(id) || id <= 0 || expGain <= 0) return null;
+  const baseGain = statNumber(amount, 0);
+  if (!Number.isInteger(id) || id <= 0 || baseGain <= 0) return null;
 
-  const row = await client.query("SELECT level, exp, exp_min, exp_max, money FROM players WHERE id = $1 FOR UPDATE", [id]);
+  const row = await client.query("SELECT level, exp, exp_min, exp_max, money, titan_vip, premium_vip FROM players WHERE id = $1 FOR UPDATE", [id]);
   const player = row.rows[0];
   if (!player) return null;
+  const expGain = options?.applyVip === false ? baseGain : vipReward(baseGain, vipTierFor(player));
 
   const oldLevel = statNumber(player.level, START_LEVEL || 1);
   const oldExp = statNumber(player.exp, START_EXP);
-  const allocation = await allocateSeasonExperience(client, id, oldLevel, oldExp, expGain, LEVEL_EXP_STEP);
+  const allocation = await allocateSeasonExperience(client, id, oldLevel, oldExp, expGain, LEVEL_EXP_STEP, options);
   const next = allocation.regular > 0
     ? levelStateForExp(oldExp + allocation.regular, oldLevel)
     : { level: oldLevel, exp: oldExp, expMin: player.exp_min, expMax: player.exp_max };
@@ -8528,7 +8626,7 @@ async function awardPlayerExperience(client, playerId, amount, source = "game_ap
       ? `Уровень изменён: ${oldLevel} → ${next.level}`
       : allocation.surplus > 0
         ? `Начислено ${allocation.regular} опыта и ${allocation.surplus} сверхопыта`
-        : `Начислено ${expGain} опыта`,
+        : `Начислено ${allocation.regular} опыта`,
     oldValue: { exp: oldExp, level: oldLevel, ...(levelCoins > 0 ? { balance: oldBalance } : {}) },
     newValue: {
       exp: next.exp, level: next.level, delta: allocation.regular, surplusDelta: allocation.surplus, season: allocation.season,
@@ -8629,6 +8727,62 @@ async function claimPendingInventoryDeliveries(playerId) {
   return result.rows.map((row) => jsonValue(row.item_data, {}));
 }
 
+async function grantDailyLoginBonus(account) {
+  return enqueuePostgresMutation(async () => {
+    const client = await pgPool.connect();
+    try {
+      await client.query("BEGIN");
+      const { rows: [player] } = await client.query(
+        "SELECT money FROM players WHERE id = $1 AND cckey = $2 FOR UPDATE",
+        [account.id, account.key]
+      );
+      if (!player) {
+        await client.query("ROLLBACK");
+        return null;
+      }
+      const { rows: [state] } = await client.query(
+        `SELECT today.local_day::text AS day, today.local_day - previous.local_day AS elapsed, previous.cycle_day
+           FROM (SELECT (statement_timestamp() AT TIME ZONE 'Europe/Moscow')::date AS local_day) today
+           LEFT JOIN LATERAL (
+             SELECT local_day, cycle_day FROM player_daily_login_rewards
+             WHERE player_id = $1 ORDER BY local_day DESC LIMIT 1
+           ) previous ON true`,
+        [account.id]
+      );
+      if (state.elapsed !== null && state.elapsed <= 0) {
+        await client.query("COMMIT");
+        return { money: Number(player.money) };
+      }
+      const day = state.elapsed === 1 ? state.cycle_day % DAILY_LOGIN_REWARDS.length + 1 : 1;
+      const coins = DAILY_LOGIN_REWARDS[day - 1];
+      await client.query(
+        "INSERT INTO player_daily_login_rewards (player_id, local_day, cycle_day, coins) VALUES ($1, $2, $3, $4)",
+        [account.id, state.day, day, coins]
+      );
+      const { rows: [wallet] } = await client.query(
+        "UPDATE players SET money = money + $2, updated_at = now() WHERE id = $1 RETURNING money",
+        [account.id, coins]
+      );
+      await client.query("COMMIT");
+      console.log(`[daily-login-bonus] player=${account.id} date=${state.day} day=${day} coins=${coins}`);
+      return {
+        money: Number(wallet.money),
+        event: {
+          i: state.day.replaceAll("-", ""),
+          et: "11",
+          uid: String(account.id),
+          d: { d: day, vcur: coins, credited: true, rewards: DAILY_LOGIN_REWARDS }
+        }
+      };
+    } catch (error) {
+      await client.query("ROLLBACK").catch(() => {});
+      throw error;
+    } finally {
+      client.release();
+    }
+  });
+}
+
 function profilePayload(account, full = false) {
   const publicName = account.namePending ? "" : account.name;
   const staff = staffProfilePayload(account.staffRole, publicName, account.rainbowName === true);
@@ -8640,6 +8794,8 @@ function profilePayload(account, full = false) {
       fname: account.fullName,
       lvl: account.level,
       vcur: account.money,
+      vipTier: account.vipTier ?? "none",
+      titanVip: account.vipTier === "titan",
       exp: {
         cur: account.exp,
         min: account.expMin,
@@ -8971,7 +9127,8 @@ function achievementProgressFor(account) {
 function achievementsPayload(account) {
   return {
     result: true,
-    b: achievementBase,
+    b: account.vipTier && account.vipTier !== "none"
+      ? achievementBase.map(item => ({ ...item, r: vipReward(item.r, account.vipTier) })) : achievementBase,
     u: {
       data: JSON.stringify(achievementProgressFor(account))
     }
@@ -9073,6 +9230,14 @@ async function syncPostgresAchievements(client, playerId, progressBeforeEvent) {
   }
   if (newlyCompleted.length) {
     console.log(`[achievements] unlock player=${account.id} count=${newlyCompleted.length} ids=${newlyCompleted.map((item) => item.i).join(",")}`);
+  }
+  if (newlyCompleted.length) {
+    const vipTier = await readVipTier(client, playerId);
+    for (const achievement of newlyCompleted) achievement.reward = vipReward(achievement.reward, vipTier);
+    const coins = newlyCompleted.reduce((sum, achievement) => sum + achievement.reward, 0);
+    if (coins > 0) {
+      await client.query("UPDATE players SET money=money+$2, updated_at=clock_timestamp() WHERE id=$1", [playerId, coins]);
+    }
   }
   for (const achievement of newlyCompleted) {
     await writeAuditEvent(client, {
@@ -10438,7 +10603,7 @@ function clanArmImageUrl(id, requestOrigin = null) {
 }
 
 function clanArmCost(id) {
-  return normalizeClanArmId(id) ? CLAN_COSTS.changeArm : CLAN_COSTS.expandMember;
+  return normalizeClanArmId(id) ? CLAN_COSTS.changeArm : 1000;
 }
 
 function clanArmInventoryKey(id) {
@@ -11056,7 +11221,7 @@ async function joinClanPostgres(account, clanId) {
         "SELECT COUNT(*)::int AS count FROM clan_members WHERE clan_id = $1",
         [id]
       );
-      if (Number(memberCountResult.rows[0]?.count || 0) >= Number(clanRow.max_members || CLAN_DEFAULT_MAX_MEMBERS)) {
+      if (Number(memberCountResult.rows[0]?.count || 0) >= Math.min(CLAN_MAX_MEMBERS, Number(clanRow.max_members || CLAN_DEFAULT_MAX_MEMBERS))) {
         await client.query("ROLLBACK");
         return clanError(CLAN_ERROR.CLAN_MEMBER_MAX_COUNT);
       }
@@ -11246,7 +11411,7 @@ async function acceptClanInvitePostgres(account, clanId, userId) {
         "SELECT COUNT(*)::int AS count FROM clan_members WHERE clan_id = $1",
         [id]
       );
-      if (Number(memberCountResult.rows[0]?.count || 0) >= Number(clanRow.max_members || CLAN_DEFAULT_MAX_MEMBERS)) {
+      if (Number(memberCountResult.rows[0]?.count || 0) >= Math.min(CLAN_MAX_MEMBERS, Number(clanRow.max_members || CLAN_DEFAULT_MAX_MEMBERS))) {
         await client.query("ROLLBACK");
         return clanError(CLAN_ERROR.CLAN_MEMBER_MAX_COUNT);
       }
@@ -11684,18 +11849,84 @@ function deleteClan(account, url) {
   return clanBaseResponse(account, { id: 0, cinfo: {} });
 }
 
-function expandClan(account, url) {
+function clanExpansion(capacity, balance, expectedCapacity) {
+  if (capacity >= CLAN_MAX_MEMBERS || (expectedCapacity !== null && expectedCapacity !== capacity)) {
+    return clanError(CLAN_ERROR.CLAN_MEMBER_MAX_COUNT);
+  }
+  const nextCapacity = Math.min(CLAN_MAX_MEMBERS, capacity + CLAN_EXPANSION_SIZE);
+  const price = CLAN_EXPANSION_PRICE;
+  if (balance < price) return clanError(CLAN_ERROR.MISSING_MONEY_TREASURY);
+  return { nextCapacity, price, balance: balance - price };
+}
+
+async function expandClanPostgres(account, clanId, expectedCapacity) {
+  return enqueuePostgresMutation(async () => {
+    const client = await pgPool.connect();
+    try {
+      await client.query("BEGIN");
+      const { rows: [row] } = await client.query(
+        `SELECT c.max_members, c.money, p.name FROM clans c
+         JOIN players p ON p.id = c.owner_player_id
+         WHERE c.id = $1 AND c.deleted_at IS NULL AND p.id = $2 AND p.cckey = $3
+         FOR UPDATE OF c`, [clanId, account.id, account.key]
+      );
+      if (!row) {
+        await client.query("ROLLBACK");
+        return clanError(CLAN_ERROR.CLAN_ACCESS_DISABLE);
+      }
+      const purchase = clanExpansion(Number(row.max_members), Number(row.money), expectedCapacity);
+      if (purchase.nextCapacity === undefined) {
+        await client.query("ROLLBACK");
+        return purchase;
+      }
+      const { nextCapacity, price, balance } = purchase;
+      const createdAt = new Date().toISOString();
+      const { rows: [event] } = await client.query("SELECT COALESCE(MAX(id), 0)::int + 1 AS id FROM clan_treasury_events");
+      await client.query("UPDATE clans SET max_members = $2, money = $3, updated_at = $4 WHERE id = $1",
+        [clanId, nextCapacity, balance, createdAt]);
+      await client.query(
+        `INSERT INTO clan_treasury_events (id, clan_id, player_id, player_name, money, event_type, created_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+        [event.id, clanId, account.id, row.name, -price, CLAN_TREASURY_EVENT_TYPE.EXPAND_MEMBER, createdAt]
+      );
+      await client.query("COMMIT");
+      const clan = clanById(clanId);
+      if (clan) {
+        Object.assign(clan, { maxMembers: nextCapacity, money: balance, updatedAt: createdAt });
+        clan.treasuryEvents.unshift(normalizeClanTreasuryRecord({
+          id: event.id, clanId, playerId: account.id, playerName: row.name, money: -price,
+          type: CLAN_TREASURY_EVENT_TYPE.EXPAND_MEMBER, createdAt
+        }));
+        store.clans.nextTreasuryEventId = Math.max(Number(store.clans.nextTreasuryEventId || 1), event.id + 1);
+        refreshAllAccountClanSummaries(store);
+      }
+      console.log(`[clan-capacity] clan=${clanId} before=${row.max_members} after=${nextCapacity} price=${price} balance=${balance}`);
+      return ok({ cid: clanId, macnt: nextCapacity, money: balance });
+    } catch (error) {
+      await client.query("ROLLBACK").catch(() => {});
+      throw error;
+    } finally {
+      client.release();
+    }
+  });
+}
+
+async function expandClan(account, url) {
   account = ensureClanAccount(account);
-  const clan = clanById(url.searchParams.get("cid"));
+  const clanId = Number(url.searchParams.get("cid"));
+  if (!Number.isInteger(clanId) || clanId <= 0 || clanId > 2147483647) return clanError(CLAN_ERROR.CLAN_ACCESS_DISABLE);
+  const expectedCapacity = url.searchParams.has("macnt") ? Number(url.searchParams.get("macnt")) : null;
+  if (pgPool) return expandClanPostgres(account, clanId, expectedCapacity);
+  const clan = clanById(clanId);
   if (!clan || !isClanOwner(account, clan)) return clanError(CLAN_ERROR.CLAN_ACCESS_DISABLE);
-  if (Number(clan.maxMembers || 0) >= CLAN_MAX_MEMBERS) return clanError(CLAN_ERROR.CLAN_MEMBER_MAX_COUNT);
-  if (Number(clan.money || 0) < CLAN_COSTS.expandMember) return clanError(CLAN_ERROR.MISSING_MONEY_TREASURY);
-  clan.money = Number(clan.money || 0) - CLAN_COSTS.expandMember;
-  clan.maxMembers = Math.min(CLAN_MAX_MEMBERS, Number(clan.maxMembers || CLAN_DEFAULT_MAX_MEMBERS) + 1);
-  addClanTreasuryEvent(clan, account.id, -CLAN_COSTS.expandMember, CLAN_TREASURY_EVENT_TYPE.EXPAND_MEMBER);
+  const purchase = clanExpansion(clan.maxMembers, clan.money, expectedCapacity);
+  if (purchase.nextCapacity === undefined) return purchase;
+  clan.money = purchase.balance;
+  clan.maxMembers = purchase.nextCapacity;
+  addClanTreasuryEvent(clan, account.id, -purchase.price, CLAN_TREASURY_EVENT_TYPE.EXPAND_MEMBER);
   clan.updatedAt = new Date().toISOString();
-  saveClanState();
-  return ok({ cid: Number(clan.id), macnt: Number(clan.maxMembers) });
+  await saveClanState();
+  return ok({ cid: clanId, macnt: clan.maxMembers, money: clan.money });
 }
 
 function addClanMoney(account, url) {
@@ -12826,6 +13057,12 @@ function recordPurchase(account, item, price) {
     });
 }
 
+function weaponPurchaseLevelError(item, playerLevel) {
+  const requiredLevel = Number(item.nlvl || 1);
+  if (!isWeaponItem(item) || Number(playerLevel || 1) >= requiredLevel) return null;
+  return { result: false, err: [1], error: "weapon_level_locked", requiredLevel };
+}
+
 async function buyItemPostgres(account, item, price, season) {
   return enqueuePostgresMutation(async () => {
     let client = null;
@@ -12864,6 +13101,11 @@ async function buyItemPostgres(account, item, price, season) {
         }
       }
 
+      const levelError = weaponPurchaseLevelError(itemData, row.level);
+      if (levelError) {
+        await client.query("ROLLBACK");
+        return levelError;
+      }
       if (money < price) {
         await client.query("ROLLBACK");
         return { result: false, err: [2] };
@@ -12942,6 +13184,8 @@ async function buyItem(account, item) {
   if (isWeaponItem(item) && hasInventoryItem(account, item)) {
     return ok({ req: "", vcur: account.money });
   }
+  const levelError = weaponPurchaseLevelError(item, account.level);
+  if (levelError) return levelError;
   if (account.money < price) return { result: false, err: [2] };
   if (!hasInventoryItem(account, item)) {
     account.inventory.push(clone(item));
@@ -13979,7 +14223,11 @@ async function routeAjax(url, resolvedAccount = null, requestOrigin = null) {
     if (act !== "state") return { result: false, error: "unknown_pve_quest_action" };
     const clan = playerClanRecord(account.id);
     if (!pgPool) return { result: false, error: "pve_quest_state_unavailable" };
-    return ok({ quests: await readQuestState(pgPool, account.id, clan?.id || 0) });
+    const [quests, mapTimers] = await Promise.all([
+      readQuestState(pgPool, account.id, clan?.id || 0),
+      readPveMapTimers(pgPool)
+    ]);
+    return ok({ quests: { ...quests, mapTimers } });
   }
 
   if (page === "auth" && act === "g") {
@@ -14030,10 +14278,20 @@ async function routeAjax(url, resolvedAccount = null, requestOrigin = null) {
     }
     if (act === "i") {
       const objectLoadout = usesProfileObjectLoadout(account, url);
+      const loginBonus = pgPool && !url.searchParams.has("ui") && url.searchParams.get("daily_bonus") === "1"
+        ? await grantDailyLoginBonus(account).catch((error) => {
+            console.error(`[daily-login-bonus] failed player=${account.id}`, error);
+            return null;
+          })
+        : null;
       const payload = advancedStatsPayload(
         await profileAccountForView(account, url),
         { objectLoadout }
       );
+      if (loginBonus) {
+        payload.info.vcur = loginBonus.money;
+        if (loginBonus.event) payload.dR = [loginBonus.event];
+      }
       if (!objectLoadout && url.searchParams.get("battle_equipment") === "1") {
         payload.battleEquipmentSeasons = battleEquipmentSeasons(account);
         payload.battleTraining = trainingAbilities(account).map(({ i, a }) => ({ i, l: a }));
@@ -14050,6 +14308,12 @@ async function routeAjax(url, resolvedAccount = null, requestOrigin = null) {
     if (act === "map") return mapsPayload();
     if (act === "ach") return achievementsPayload(account);
     if (act === "abil") return abilitiesPayload(account);
+    if (act === "daily_tasks") {
+      if (!pgPool) return { result: false, error: "postgres_required" };
+      const dailyTasks = await readDailyTasks(pgPool, Number(account.id));
+      const { rows: [wallet] } = await pgPool.query("SELECT money FROM players WHERE id=$1", [Number(account.id)]);
+      return ok({ dailyTasks, vcur: Number(wallet?.money ?? account.money) });
+    }
     if (act === "sview") return saveView(account, url);
     if (act === "sweap") return saveWeapons(account, url);
     if (act === "staunt") return saveTaunts(account, url);
@@ -14826,6 +15090,18 @@ async function recordBattleEvent(event) {
     await client.query("BEGIN");
     await upsertBattleEventPlayer(client, event, details, account.id, account);
     await upsertBattleEventPlayer(client, event, details, playerId, Number(playerId) === Number(account.id) ? account : null);
+    const matchInstanceId = String(event.matchInstanceId || "");
+    if (type === "summary" && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(matchInstanceId)) {
+      const receipt = await client.query(
+        `INSERT INTO battle_summary_receipts (player_id, match_instance_id) VALUES ($1,$2)
+         ON CONFLICT DO NOTHING RETURNING match_instance_id`,
+        [playerId, matchInstanceId]
+      );
+      if (!receipt.rows.length) {
+        await client.query("ROLLBACK");
+        return { ok: true, storage: "postgres", type, replayed: true, achievements: [] };
+      }
+    }
     if (type === "death" || type === "score") {
       await upsertBattleEventPlayer(client, event, details, Number(event.killerPlayerId || details.killerPlayerId || 0));
       await upsertBattleEventPlayer(client, event, details, Number(event.victimPlayerId || details.victimPlayerId || 0));
@@ -14925,7 +15201,25 @@ async function recordBattleEvent(event) {
       }
     }
 
-    const experience = await recordStatEvent(client, roomId, event, type, playerId, mapName, mode, details);
+    let experience = await recordStatEvent(client, roomId, event, type, playerId, mapName, mode, details);
+    if (type === "summary") {
+      const payout = await recordDailyTaskSummary(client, playerId, mode, event, details);
+      if (payout) {
+        const xp = await awardPlayerExperience(client, playerId, payout.xp, "pvp_daily_tasks", { allowSurplus: false });
+        const { rows: [updated] } = await client.query(
+          "UPDATE players SET money = money + $2, updated_at = clock_timestamp() WHERE id=$1 RETURNING money, updated_at",
+          [playerId, payout.coins]
+        );
+        experience = { ...xp, balance: Number(updated.money), updatedAt: postgresTimestamp(updated.updated_at) };
+        await writeAuditEvent(client, {
+          playerId, eventType: "pvp_daily_tasks_reward", category: "progress", source: "battle_server",
+          description: `Ежедневные задания: +${payout.coins} КБ, +${xp.regularGained} опыта`,
+          newValue: { coins: payout.coins, experience: xp.regularGained, balance: experience.balance },
+          metadata: { tasks: payout.awarded.map(({ day, key }) => ({ day, key })) }
+        });
+        console.log(`[pvp-daily] player=${playerId} tasks=${payout.awarded.length} coins=${payout.coins} xp=${xp.regularGained}`);
+      }
+    }
     const achievements = [];
     for (const achievementPlayerId of achievementPlayerIds) {
       const newlyCompleted = await syncPostgresAchievements(
@@ -15956,7 +16250,10 @@ async function handleHttpRequest(req, res) {
     try {
       const batch = await readJsonBody(req, 32 * 1024);
       await pgSaveChain.catch(() => {});
-      const result = await storeQuestFacts(pgPool, batch);
+      const result = await storeQuestFacts(pgPool, batch, {
+        awardExperience: (client, playerId, amount) =>
+          awardPlayerExperience(client, playerId, amount, "pve_quests", { allowSurplus: false, applyVip: false })
+      });
       if (result.reward && store.accounts[String(batch.playerId)]) {
         await refreshAccountFromPostgres(store.accounts[String(batch.playerId)]);
       }

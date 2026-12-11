@@ -1,8 +1,10 @@
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { readProgressionSettings, changeProgressionSettings } from './player-progression.js';
 import { readShopSeasonState, setShopSeason } from './shop-seasons.js';
+import { readPveMapTimers, setPveMapTimer } from './pve-map-timers.js';
 import { promisify } from 'node:util';
 import { isRevokedGameKey, websiteSecurityAdmin } from './website-security.js';
+import { administerVipStatus } from './vip-status.js';
 
 const deriveKey = promisify(scrypt);
 const launcherAdminEmail = 'rodrigobratk@gmail.com';
@@ -18,7 +20,7 @@ function playerProfile(player) {
   return { nickname: player.name_pending ? 'None' : player.name, level: player.level, balance: player.money };
 }
 
-export function createWebsiteAccount(pool, { loginLink, activePlayerBan, launcherGame, launcherTelegramCheck, keyActions, levelExpStep, shopSeasonCatalog } = {}) {
+export function createWebsiteAccount(pool, { loginLink, activePlayerBan, launcherGame, launcherTelegramCheck, keyActions, levelExpStep, shopSeasonCatalog, grantAdminHoodie } = {}) {
   async function createSession(executor, playerId, adminAllowed) {
     const token = randomBytes(32).toString('base64url');
     await executor.query(
@@ -199,10 +201,15 @@ export function createWebsiteAccount(pool, { loginLink, activePlayerBan, launche
     if (!await canAdminister(actor)) {
       return [403, { error: 'forbidden' }];
     }
+    if (['vip_read', 'vip_set', 'titan_vip_read', 'titan_vip_set'].includes(body.action)) {
+      return administerVipStatus(pool, body, actor.id);
+    }
     if (body.action === 'shop_season') {
       const { status, error, state } = await setShopSeason(pool, body, actor.id, shopSeasonCatalog);
       return [status, { ...(error ? { error } : {}), shopSeasons: state }];
     }
+    if (body.action === 'grant_admin_hoodie') return grantAdminHoodie(body, actor.id);
+    if (body.action === 'pve_map_timer') return setPveMapTimer(pool, body, actor.id);
     if (body.action === 'season_toggle' || body.action === 'season_advance') {
       const change = await changeProgressionSettings(pool, {
         ...body, action: body.action === 'season_toggle' ? 'toggle' : 'advance'
@@ -215,6 +222,7 @@ export function createWebsiteAccount(pool, { loginLink, activePlayerBan, launche
       result[1].seasonSettings = await readProgressionSettings(pool);
       result[1].shopSeasons = await readShopSeasonState(pool);
       result[1].shopSeasonCatalog = shopSeasonCatalog;
+      result[1].pveMapTimers = await readPveMapTimers(pool);
     }
     return result;
   }

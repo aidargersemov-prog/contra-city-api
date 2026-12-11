@@ -1,5 +1,4 @@
 import crypto from 'node:crypto';
-import { DAILY_QUEST_TIERS } from './pve-daily-quest-catalog.js';
 import { WEEKLY_QUEST_FAMILIES } from './pve-weekly-quest-catalog.js';
 
 const define = (id, title, description, target, reward, metric) => Object.freeze({
@@ -42,20 +41,6 @@ export function questWindows(now = new Date()) {
   };
 }
 
-export function selectTieredDailyQuests(playerId, now = new Date()) {
-  const { daily } = questWindows(now);
-  const player = String(playerId);
-  const legendaryRoll = Number.parseInt(rank('daily-legendary', player, daily.key, 'slot').slice(0, 8), 16);
-  const lastTier = legendaryRoll < 0x100000000 * 0.15 ? 4 : 3;
-  const entries = [0, 1, 2, lastTier].flatMap(tier => {
-    const split = ordered(DAILY_QUEST_TIERS[tier], `daily-tier-${tier}-partition`, player, 'all');
-    const half = Math.ceil(split.length / 2);
-    const pool = daily.day % 2 ? split.slice(0, half) : split.slice(half);
-    return ordered(pool, `daily-tier-${tier}`, player, daily.key).slice(0, tier === 0 ? 2 : 1);
-  });
-  return { cycleKey: daily.key, resetAt: daily.resetAt, entries };
-}
-
 export function selectTieredWeeklyQuests(playerId, now = new Date()) {
   const { weekly } = questWindows(now);
   const player = String(playerId);
@@ -73,7 +58,8 @@ export function questRotation(playerId, clanId = 0, now = new Date()) {
   return {
     serverNow: now.toISOString(),
     progressEnabled: true,
-    daily: selectTieredDailyQuests(playerId, now),
+    // Older CEF clients require the daily envelope before rendering weekly quests.
+    daily: { cycleKey: windows.daily.key, resetAt: windows.daily.resetAt, entries: [] },
     weekly: selectTieredWeeklyQuests(playerId, now),
     clan: { cycleKey: windows.weekly.key, resetAt: windows.weekly.resetAt, entries: clan },
   };

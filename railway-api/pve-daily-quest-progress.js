@@ -1,4 +1,4 @@
-import { questRotation, questWindows, selectTieredDailyQuests, selectTieredWeeklyQuests } from './pve-quest-rotation.js';
+import { questRotation, questWindows, selectTieredWeeklyQuests } from './pve-quest-rotation.js';
 import { WEEKLY_QUEST_FAMILIES } from './pve-weekly-quest-catalog.js';
 
 const questMetrics = {
@@ -19,8 +19,6 @@ const maximums = new Set(['reach_wave','solo_reach_wave','no_medkit','raid_kills
 const materialTypes = new Set(['MetallDefault','Tkan1','polimer1','mexanika1','electronika1']);
 const metricFor = quest => quest.metric ?? questMetrics[quest.id.replace(/_\d+$/, '')];
 const periods = [
-  { key: 'daily', table: 'pve_daily_quest_state', column: 'cycle_day', select: selectTieredDailyQuests,
-    metrics: new Set([...Object.values(questMetrics), 'material', 'streak']) },
   { key: 'weekly', table: 'pve_weekly_quest_state', column: 'cycle_week', select: selectTieredWeeklyQuests,
     metrics: new Set(WEEKLY_QUEST_FAMILIES.map(family => family.metric)) }
 ];
@@ -44,13 +42,15 @@ export function applyQuestFacts(state, events, quests) {
     }
   }
   let reward = 0;
+  let rewardXp = 0;
   for (const quest of quests) {
     if (!completed[quest.id] && (metrics[metricFor(quest)] || 0) >= quest.target) {
       completed[quest.id] = true;
       reward += quest.reward;
+      rewardXp += quest.rewardXp;
     }
   }
-  return { metrics, completed, reward };
+  return { metrics, completed, reward, rewardXp };
 }
 
 function validEvent(event, now) {
@@ -64,7 +64,7 @@ function validEvent(event, now) {
   });
 }
 
-export async function storeQuestFacts(pool, { playerId, batchId, events } = {}, now = new Date()) {
+export async function storeQuestFacts(pool, { playerId, batchId, events } = {}, { awardExperience, now = new Date() }) {
   if (!/^[1-9]\d{0,9}$/.test(String(playerId)) || Number(playerId) > 2147483647 ||
       typeof batchId !== 'string' || !/^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i.test(batchId) ||
       !Array.isArray(events) || events.length < 1 || events.length > 100 ||
@@ -94,6 +94,7 @@ export async function storeQuestFacts(pool, { playerId, batchId, events } = {}, 
     const receipt = await client.query(
       'INSERT INTO pve_daily_quest_batches (player_id,batch_id) VALUES ($1,$2) ON CONFLICT DO NOTHING', [playerId,batchId]);
     if (receipt.rowCount) {
+      let rewardXp = 0;
       for (const { key, table, column } of periods) {
         const cycles = groups.get(key);
         for (const cycle of [...cycles.keys()].sort()) {
@@ -106,8 +107,10 @@ export async function storeQuestFacts(pool, { playerId, batchId, events } = {}, 
           await client.query(`UPDATE ${table} SET metrics=$3,completed=$4 WHERE player_id=$1 AND ${column}=$2`,
             [...rowKey, result.metrics, result.completed]);
           reward += result.reward;
+          rewardXp += result.rewardXp;
         }
       }
+      if (rewardXp) await awardExperience(client, playerId, rewardXp);
       if (reward) {
         const result = await client.query('UPDATE players SET money=money+$2,updated_at=now() WHERE id=$1 RETURNING money', [playerId,reward]);
         money = Number(result.rows[0].money);
@@ -135,11 +138,11 @@ export async function readQuestState(pool, playerId, clanId, now = new Date()) {
     const { rows: [state] } = await pool.query(
       `SELECT metrics,completed FROM ${table} WHERE player_id=$1 AND ${column}=$2`, [playerId, selection.cycleKey]);
     selection.entries = selection.entries.map(quest => {
-      const { id, title, description, target, reward } = quest;
+      const { id, title, description, target, reward, rewardXp } = quest;
       const completed = state?.completed[id] === true;
       const metric = metricFor(quest);
       const value = state?.metrics[metric === 'extract_streak' ? 'currentStreak' : metric] || 0;
-      return { id, title, description, target, reward, progress: completed ? target : Math.min(target, value), completed };
+      return { id, title, description, target, reward, rewardXp, progress: completed ? target : Math.min(target, value), completed };
     });
   }));
   return rotation;

@@ -1,5 +1,6 @@
 import { writeAuditEvent } from "./admin-logs/audit-store.js";
 import { experienceForLevel, maximumSeasonLevel } from "./player-levels.js";
+import { vipTierFor } from "./vip-status.js";
 
 const BADGE_THRESHOLDS = Object.freeze([15000, 25000, 35000, 45000]);
 
@@ -24,7 +25,7 @@ export async function readProgressionSettings(db) {
 
 export async function readPlayerProgression(db, playerId) {
   const { rows } = await db.query(
-    `SELECT control.*, player.level, player.exp, player.exp_min, player.exp_max,
+    `SELECT control.*, player.level, player.exp, player.exp_min, player.exp_max, player.titan_vip, player.premium_vip,
             season.max_level, history.id AS history_season, history.max_level AS history_max_level,
             COALESCE(experience.surplus_xp, 0)::text AS surplus_xp
      FROM players player
@@ -43,6 +44,8 @@ export async function readPlayerProgression(db, playerId) {
   return {
     ...settings,
     level: active.level,
+    vipTier: vipTierFor(active),
+    titanVip: active.titan_vip === true,
     exp: active.exp,
     expMin: active.exp_min,
     expMax: active.exp_max,
@@ -57,7 +60,7 @@ export async function readPlayerProgression(db, playerId) {
   };
 }
 
-export async function allocateSeasonExperience(client, playerId, oldLevel, oldExp, amount, levelStep) {
+export async function allocateSeasonExperience(client, playerId, oldLevel, oldExp, amount, levelStep, { allowSurplus = true } = {}) {
   // Hold the active season until the whole award transaction commits.
   const { rows: [control] } = await client.query(
     "SELECT season_id, enabled FROM player_progression_control WHERE singleton FOR SHARE"
@@ -70,7 +73,7 @@ export async function allocateSeasonExperience(client, playerId, oldLevel, oldEx
   );
   const remaining = oldLevel >= season.max_level ? 0 : Math.max(0, experienceForLevel(season.max_level, levelStep) - oldExp);
   const regular = Math.min(amount, remaining);
-  const surplus = amount - regular;
+  const surplus = allowSurplus ? amount - regular : 0;
   if (surplus > 0) {
     await client.query(
       `INSERT INTO player_season_experience (player_id, season_id, surplus_xp) VALUES ($1, $2, $3)
