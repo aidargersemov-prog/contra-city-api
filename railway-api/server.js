@@ -38,7 +38,7 @@ import {
 } from "./case-loot.js";
 
 const PORT = Number(process.env.PORT || 3000);
-const API_BUILD_ID = "railway-api-2026-12-11-ryk-test-skin";
+const API_BUILD_ID = "railway-api-2026-12-11-weapon-skins";
 const DAILY_LOGIN_REWARDS = Object.freeze([10, 15, 25, 35, 50]);
 const WORKSHOP_ENABLED = false;
 const ENHANCERS_ENABLED = false;

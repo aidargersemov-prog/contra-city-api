@@ -5,7 +5,7 @@ import { readPveMapTimers, setPveMapTimer } from './pve-map-timers.js';
 import { promisify } from 'node:util';
 import { isRevokedGameKey, websiteSecurityAdmin } from './website-security.js';
 import { administerVipStatus } from './vip-status.js';
-import { grantRykSkin } from './weapon-skins.js';
+import { grantWeaponSkin, RYK_TEST_SKIN } from './weapon-skins.js';
 
 const deriveKey = promisify(scrypt);
 const launcherAdminEmail = 'rodrigobratk@gmail.com';
@@ -210,7 +210,8 @@ export function createWebsiteAccount(pool, { loginLink, activePlayerBan, launche
       return [status, { ...(error ? { error } : {}), shopSeasons: state }];
     }
     if (body.action === 'grant_admin_hoodie') return grantAdminHoodie(body, actor.id);
-    if (body.action === 'grant_ryk_skin') return grantRykSkin(pool, body.ccid, actor.id);
+    if (body.action === 'grant_weapon_skin') return grantWeaponSkin(pool, body.ccid, body.skinId, actor.id);
+    if (body.action === 'grant_ryk_skin') return grantWeaponSkin(pool, body.ccid, RYK_TEST_SKIN, actor.id);
     if (body.action === 'pve_map_timer') return setPveMapTimer(pool, body, actor.id);
     if (body.action === 'season_toggle' || body.action === 'season_advance') {
       const change = await changeProgressionSettings(pool, {
