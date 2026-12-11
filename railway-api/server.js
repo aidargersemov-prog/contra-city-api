@@ -3,6 +3,7 @@ import http from "node:http";
 import { createWebsiteRegistration } from "./website-registration.js";
 import { isRevokedGameKey, revokedGameKeyPrefix, securityPolicyError } from "./website-security.js";
 import { createWebsiteAccount } from "./website-account.js";
+import { readWeaponSkins, setWeaponSkin } from "./weapon-skins.js";
 import { claimGameVisit, auditClientAddress, auditNetworkInfo } from "./admin-logs/game-access.js";
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -37,7 +38,7 @@ import {
 } from "./case-loot.js";
 
 const PORT = Number(process.env.PORT || 3000);
-const API_BUILD_ID = "railway-api-2026-12-11-admin-hoodie";
+const API_BUILD_ID = "railway-api-2026-12-11-ryk-test-skin";
 const DAILY_LOGIN_REWARDS = Object.freeze([10, 15, 25, 35, 50]);
 const WORKSHOP_ENABLED = false;
 const ENHANCERS_ENABLED = false;
@@ -14305,6 +14306,11 @@ async function routeAjax(url, resolvedAccount = null, requestOrigin = null) {
       return payload;
     }
     if (act === "inv") return inventoryPayload(account);
+    if (act === "weapon_skins" || act === "weapon_skin_set") {
+      if (!pgPool) return { result: false, error: "postgres_required" };
+      if (act === "weapon_skins") return ok({ weaponSkins: await readWeaponSkins(pgPool, account.id) });
+      return setWeaponSkin(pgPool, account.id, url.searchParams.get("skin"), url.searchParams.get("equipped"));
+    }
     if (act === "map") return mapsPayload();
     if (act === "ach") return achievementsPayload(account);
     if (act === "abil") return abilitiesPayload(account);
@@ -16098,6 +16104,11 @@ async function handleHttpRequest(req, res) {
     const account = await accountFromRequest(url);
     if (!account) {
       sendJson(res, { result: false, error: "1" }, 403);
+      return;
+    }
+    const ajaxRoute = normalizedAjaxRoute(url);
+    if (ajaxRoute.page === "pl" && ajaxRoute.act === "weapon_skin_set" && req.method !== "POST") {
+      sendJson(res, { result: false, error: "method_not_allowed" }, 405, { Allow: "POST" });
       return;
     }
     await recordGameLoginOnce(account, req, url);
