@@ -15421,7 +15421,8 @@ async function handleHttpRequest(req, res) {
     return;
   }
 
-  if (url.pathname === '/internal/site-registration/start' || url.pathname === '/internal/site-registration/verify') {
+  const registrationAction = url.pathname.match(/^\/internal\/site-registration\/(start|verify|mode)$/)?.[1];
+  if (registrationAction) {
     if (!websiteRegistration || req.method !== 'POST' || !safeTokenEquals(req.headers['x-site-registration-token'], websiteRegistrationToken)) {
       sendJson(res, { error: 'not_found' }, 404);
       return;
@@ -15433,7 +15434,7 @@ async function handleHttpRequest(req, res) {
       if (!res.destroyed) sendJson(res, { error: 'invalid_registration' }, 400);
       return;
     }
-    const [status, payload] = url.pathname.endsWith('/start') ? await websiteRegistration.start(body) : await websiteRegistration.verify(body);
+    const [status, payload] = await websiteRegistration[registrationAction](body);
     sendJson(res, payload, status, { 'Cache-Control': 'no-store' });
     return;
   }

@@ -130,5 +130,10 @@ export function createWebsiteRegistration({ pool, secret, reserveAccount, sendCo
     }
   }
 
-  return { start, verify };
+  async function mode() {
+    const policy = await readWebsiteSecurityPolicy(pool);
+    return [200, { mode: policy.mode }];
+  }
+
+  return { start, verify, mode };
 }
